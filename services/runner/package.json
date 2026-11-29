@@ -4,20 +4,26 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "tsx watch src/index.ts"
+    "test": "vitest run src",
+    "dev": "node --env-file=.env --watch --import tsx src/index.ts",
+    "test:api": "vitest run tests/query.test.ts"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "packageManager": "pnpm@10.34.9",
   "dependencies": {
-    "fastify": "^5.12.8"
+    "@fastify/rate-limit": "^11.3.0",
+    "fastify": "^5.12.8",
+    "libpg-query": "^16.8.3",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   },
   "type": "module"
 }
