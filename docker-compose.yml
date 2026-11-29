@@ -1,0 +1,27 @@
+services:
+  meta-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: lastcase
+      POSTGRES_PASSWORD: lastcase
+      POSTGRES_DB: lastcase_meta
+    ports:
+      - "5432:5432"
+    volumes:
+      - meta-data:/var/lib/postgresql/data
+
+  cases-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: lastcase
+      POSTGRES_PASSWORD: lastcase
+      POSTGRES_DB: lastcase_cases
+    ports:
+      - "5433:5432"
+    volumes:
+      - cases-data:/var/lib/postgresql/data
+      - ./db/cases/init:/docker-entrypoint-initdb.d:ro
+
+volumes:
+  meta-data:
+  cases-data:
