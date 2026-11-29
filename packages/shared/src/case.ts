@@ -24,6 +24,26 @@ export type SqlTopic =
 /** value — ответ вводится строкой; resultset — сравнивается результат запроса игрока */
 export type StageCheck = "value" | "resultset";
 
+/** Улика, которую игрок получает за решённый этап */
+export interface Evidence {
+  title: string;
+  description: string;
+}
+
+export interface SchemaColumn {
+  name: string;
+  /** Тип Postgres: int, text, timestamptz, ... */
+  type: string;
+  /** Внешний ключ: "table.column" */
+  references?: string;
+}
+
+export interface SchemaTable {
+  name: string;
+  description: string;
+  columns: SchemaColumn[];
+}
+
 export interface CaseStage {
   id: number;
   /** Короткий заголовок для карточки на доске улик */
@@ -36,6 +56,8 @@ export interface CaseStage {
   referenceSql: string;
   /** От лёгкой к почти-ответу, 2–3 штуки */
   hints: string[];
+  /** SECRET до решения этапа */
+  evidence: Evidence;
 }
 
 export interface CaseManifest {
@@ -47,11 +69,15 @@ export interface CaseManifest {
   difficulty: Difficulty;
   topics: SqlTopic[];
   estimatedMinutes: number;
+  /** Цель дела: «Назовите убийцу», «Найдите заказчика» */
+  goal: string;
+  /** Схема БД кейса — генерится case-builder'ом из schema.sql */
+  schema: SchemaTable[];
   stages: CaseStage[];
 }
 
 /** То, что видит игрок: без ответов и эталонных запросов */
-export type PublicCaseStage = Omit<CaseStage, "answer" | "referenceSql" | "hints"> & {
+export type PublicCaseStage = Omit<CaseStage, "answer" | "referenceSql" | "hints" | "evidence"> & {
   hintCount: number;
 };
 
@@ -62,7 +88,7 @@ export type PublicCase = Omit<CaseManifest, "stages"> & {
 export function toPublicCase(c: CaseManifest): PublicCase {
   return {
     ...c,
-    stages: c.stages.map(({ answer: _a, referenceSql: _r, hints, ...s }) => ({
+    stages: c.stages.map(({ answer: _a, referenceSql: _r, evidence: _e, hints, ...s }) => ({
       ...s,
       hintCount: hints.length,
     })),
