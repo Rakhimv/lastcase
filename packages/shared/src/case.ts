@@ -28,6 +28,8 @@ export type StageCheck = "value" | "resultset";
 export interface Evidence {
   title: string;
   description: string;
+  /** Картинка улики (URL), необязательно */
+  image?: string;
 }
 
 export interface SchemaColumn {
@@ -50,7 +52,7 @@ export interface CaseStage {
   title: string;
   question: string;
   check: StageCheck;
-  /** SECRET */
+  /** SECRET. Допустимые варианты через «|», сравнение без регистра и кавычек */
   answer: string;
   /** SECRET */
   referenceSql: string;
@@ -69,6 +71,8 @@ export interface CaseManifest {
   difficulty: Difficulty;
   topics: SqlTopic[];
   estimatedMinutes: number;
+  /** Фото к брифу (URL) */
+  coverImage?: string;
   /** Цель дела: «Назовите убийцу», «Найдите заказчика» */
   goal: string;
   /** Схема БД кейса — генерится case-builder'ом из schema.sql */
@@ -84,6 +88,21 @@ export type PublicCaseStage = Omit<CaseStage, "answer" | "referenceSql" | "hints
 export type PublicCase = Omit<CaseManifest, "stages"> & {
   stages: PublicCaseStage[];
 };
+
+/** Нормализация ответа игрока для сравнения */
+export function normalizeAnswer(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/ё/g, "е")
+    .replace(/[«»"'`]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function isCorrectAnswer(stage: Pick<CaseStage, "answer">, input: string): boolean {
+  const given = normalizeAnswer(input);
+  return given.length > 0 && stage.answer.split("|").some((a) => normalizeAnswer(a) === given);
+}
 
 export function toPublicCase(c: CaseManifest): PublicCase {
   return {
