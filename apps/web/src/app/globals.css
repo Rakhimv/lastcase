@@ -46,7 +46,7 @@ body {
 /* ===== Бумага ===== */
 .paper {
   color: var(--ink);
-  background-color: #efe3cd;
+  background-color: #e8d4b4;
   background-image: url("/assets/paper.webp");
   background-size: 420px;
   border-radius: 6px;
@@ -121,6 +121,21 @@ body {
   0%, 91%, 95%, 100% { opacity: 1; }
   93% { opacity: 0.8; }
 }
+@keyframes mote {
+  0% { transform: translate(0, 0); opacity: 0; }
+  15% { opacity: 0.8; }
+  50% { transform: translate(18px, -60px); opacity: 0.5; }
+  85% { opacity: 0.7; }
+  100% { transform: translate(-10px, -130px); opacity: 0; }
+}
+@keyframes glow {
+  0%, 100% { opacity: 0.85; transform: scale(1); }
+  45% { opacity: 1; transform: scale(1.04); }
+  47% { opacity: 0.7; }
+  49% { opacity: 1; }
+}
+.animate-mote { animation: mote 15s linear infinite; }
+.animate-glow { animation: glow 6s ease-in-out infinite; }
 .animate-reveal { animation: reveal 0.35s ease-out both; }
 .animate-pop { animation: pop-in 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
 .animate-stamp { animation: stamp 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) 0.25s both; }
@@ -128,7 +143,7 @@ body {
 .animate-flicker { animation: flicker 7s infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-reveal, .animate-pop, .animate-stamp, .animate-shake, .animate-flicker {
+  .animate-reveal, .animate-pop, .animate-stamp, .animate-shake, .animate-flicker, .animate-mote, .animate-glow {
     animation-duration: 1ms;
     animation-delay: 0ms;
   }

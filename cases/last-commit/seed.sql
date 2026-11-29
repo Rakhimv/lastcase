@@ -1,4 +1,4 @@
--- Дело №1 «Проект». Схема + сюжетные строки + шум.
+-- Дело №1 «Последний коммит». Компания «НоваТех». Схема + сюжетные строки + шум.
 -- Шум детерминированный (setseed), чтобы ответы всегда сходились.
 SELECT setseed(0.42);
 
@@ -66,17 +66,17 @@ SELECT i,
   1 + floor(random()*6)::int,
   (ARRAY['Специалист','Старший специалист','Менеджер','Ведущий специалист','Стажёр'])[1 + floor(random()*5)::int],
   date '2019-01-01' + floor(random()*2500)::int,
-  'emp' || lpad(i::text, 3, '0') || '@proekt.ru',
+  'emp' || lpad(i::text, 3, '0') || '@novatech.ru',
   (70 + floor(random()*90)::int) * 1000
 FROM generate_series(1, 60) i;
 
 -- сюжетные сотрудники
 UPDATE employees SET full_name = 'Артём Кузнецов', department_id = 1, position = 'Senior-разработчик',
-  hire_date = '2021-04-12', email = 'a.kuznetsov@proekt.ru', salary = 210000 WHERE id = 7;
+  hire_date = '2021-04-12', email = 'a.kuznetsov@novatech.ru', salary = 210000 WHERE id = 7;
 UPDATE employees SET full_name = 'Игорь Лебедев', department_id = 1, position = 'Тимлид',
-  hire_date = '2020-02-03', email = 'i.lebedev@proekt.ru', salary = 260000 WHERE id = 12;
+  hire_date = '2020-02-03', email = 'i.lebedev@novatech.ru', salary = 260000 WHERE id = 12;
 UPDATE employees SET full_name = 'Сергей Громов', department_id = 6, position = 'Охранник',
-  email = 's.gromov@proekt.ru' WHERE id = 25;
+  email = 's.gromov@novatech.ru' WHERE id = 25;
 
 -- ===== Проходы по картам: шум за 2–14 марта, только рабочие часы =====
 INSERT INTO access_logs (employee_id, room, direction, logged_at)
@@ -144,11 +144,11 @@ INSERT INTO messages (sender_id, receiver_id, sent_at, body) VALUES
 
 -- ===== Платежи =====
 INSERT INTO payments (employee_id, sender, amount, paid_at, purpose)
-SELECT e.id, 'ООО «Проект»', e.salary, make_timestamp(2026, m, 5, 12, 0, 0), 'Зарплата'
+SELECT e.id, 'ООО «НоваТех»', e.salary, make_timestamp(2026, m, 5, 12, 0, 0), 'Зарплата'
 FROM employees e, generate_series(1, 3) m;
 
 INSERT INTO payments (employee_id, sender, amount, paid_at, purpose)
-SELECT 1 + floor(random()*60)::int, 'ООО «Проект»', (10 + floor(random()*50)::int) * 1000,
+SELECT 1 + floor(random()*60)::int, 'ООО «НоваТех»', (10 + floor(random()*50)::int) * 1000,
   timestamp '2026-01-20' + floor(random()*50)::int * interval '1 day', 'Премия'
 FROM generate_series(1, 40);
 

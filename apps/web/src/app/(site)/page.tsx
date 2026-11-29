@@ -6,7 +6,7 @@ export default function Home() {
   return (
     <div className="mx-auto max-w-6xl px-6 py-16">
       <div className="paper torn relative max-w-3xl rounded-none px-12 py-12">
-        <Pushpin className="left-6 top-3 h-11 w-9" />
+        <Pushpin className="-top-4 left-6 w-14" />
         <div className="font-display text-sm font-extrabold uppercase tracking-[0.25em] text-red">SQL detective game</div>
         <h1 className="mt-4 font-display text-5xl font-black leading-[1.05] tracking-tight sm:text-6xl">
           Каждое дело — база данных.

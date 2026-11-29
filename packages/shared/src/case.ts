@@ -68,6 +68,10 @@ export interface CaseManifest {
   /** Номер дела для штампа: CASE #0427 */
   caseNumber: string;
   brief: string;
+  /** Короткий тизер для шапки дела, не повторяет бриф */
+  tagline: string;
+  /** Когда и где произошло — для шапки */
+  incident: { date: string; place: string };
   difficulty: Difficulty;
   topics: SqlTopic[];
   estimatedMinutes: number;

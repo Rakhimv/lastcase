@@ -6,12 +6,14 @@ import Link from "next/link";
 import { CaretRight, CircleNotch, Crosshair } from "@phosphor-icons/react";
 import type { Evidence, PublicCase, QueryResponse } from "@lastcase/shared";
 import { checkAnswer, getHint, runQuery } from "@/app/(game)/case/[slug]/actions";
+import { DustMotes } from "@/components/decor";
 import { Modal, Toast, type ToastKind } from "@/components/ui";
 import { useLocalState } from "@/lib/use-local-state";
 import { BriefCard } from "./brief-card";
 import { CaseHeader } from "./case-header";
 import { EvidenceCard } from "./evidence-card";
 import { HypothesesCard, type Hypothesis } from "./hypotheses-card";
+import { InvestigationBoard } from "./investigation-board";
 import { ProgressCard } from "./progress-card";
 import { ResultsCard } from "./results-card";
 import { SchemaCard, SchemaModal } from "./schema-card";
@@ -21,6 +23,7 @@ import { TopBar } from "./top-bar";
 
 type Progress = {
   solved: number;
+  /** по индексам этапов; null — этап пропущен финальным обвинением */
   evidence: Evidence[];
   /** stageId -> сколько подсказок открыто */
   hints: Record<number, string[]>;
@@ -43,6 +46,7 @@ export function CaseScreen({ data }: { data: PublicCase }) {
   const [result, setResult] = useState<QueryResponse | null>(null);
   const [running, startRun] = useTransition();
   const [expanded, setExpanded] = useState<"sql" | "result" | null>(null);
+  const [boardOpen, setBoardOpen] = useState(false);
   const [modal, setModal] = useState<"schema" | "settings" | "accuse" | "closed" | null>(null);
   const [toast, setToast] = useState<{ id: number; text: string; kind: ToastKind } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -116,15 +120,16 @@ export function CaseScreen({ data }: { data: PublicCase }) {
     notify("Дело начато заново");
   }
 
-  const lead = data.brief.split(". ").slice(0, 1).join("") + ". Ваша задача — найти убийцу, используя данные из базы.";
 
   return (
     <div className="relative isolate min-h-screen overflow-x-clip">
       {/* фон: кабинет детектива */}
       <div className="fixed inset-0 -z-10">
-        <Image src="/assets/bg-office.webp" alt="" fill priority sizes="100vw" className="scale-105 object-cover blur-[3px]" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_60%_40%,rgba(30,18,10,.35),rgba(10,6,3,.82)_75%)]" />
-        <div className="absolute inset-y-0 left-0 w-64 bg-gradient-to-r from-black/70 to-transparent" />
+        <Image src="/assets/bg-office.webp" alt="" fill priority sizes="100vw" className="scale-105 object-cover blur-[2px] brightness-110" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_60%_35%,rgba(40,24,12,.05),rgba(12,7,3,.6)_80%)]" />
+        <div className="animate-glow absolute right-[8%] top-[18%] h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(255,190,110,.22),transparent_65%)] mix-blend-screen" />
+        <div className="absolute inset-y-0 left-0 w-56 bg-gradient-to-r from-black/75 to-transparent" />
+        <DustMotes className="opacity-60" />
       </div>
 
       <div className="flex min-h-screen">
@@ -133,7 +138,14 @@ export function CaseScreen({ data }: { data: PublicCase }) {
         <main className="min-w-0 flex-1 px-4 pb-5 pt-4 xl:pl-2">
           <div className="mx-auto flex max-w-[1500px] flex-col gap-4">
             <div className="flex flex-wrap items-start gap-4 xl:flex-nowrap">
-              <CaseHeader caseNumber={data.caseNumber} title={data.title} lead={lead} />
+              <CaseHeader
+                caseNumber={data.caseNumber}
+                title={data.title}
+                tagline={data.tagline}
+                incident={data.incident}
+                difficulty={data.difficulty}
+                minutes={data.estimatedMinutes}
+              />
               <TopBar
                 solved={Math.min(progress.solved, n)}
                 total={n}
@@ -182,6 +194,7 @@ export function CaseScreen({ data }: { data: PublicCase }) {
                   items={hypotheses}
                   onAdd={(h) => setHypotheses((list) => [{ ...h, id: Date.now() }, ...list])}
                   onRemove={(id) => setHypotheses((list) => list.filter((h) => h.id !== id))}
+                  onOpenBoard={() => setBoardOpen(true)}
                 />
                 <button
                   onClick={() => (progress.solved >= n ? setModal("closed") : setModal("accuse"))}
@@ -198,6 +211,17 @@ export function CaseScreen({ data }: { data: PublicCase }) {
       </div>
 
       {expanded && <div className="fixed inset-0 z-30 bg-black/60" onClick={() => setExpanded(null)} />}
+
+      {boardOpen && (
+        <InvestigationBoard
+          storageKey={key("board")}
+          evidence={progress.evidence}
+          hypotheses={hypotheses}
+          onAddHypothesis={(h) => setHypotheses((list) => [{ ...h, id: Date.now() }, ...list])}
+          onRemoveHypothesis={(id) => setHypotheses((list) => list.filter((h) => h.id !== id))}
+          onClose={() => setBoardOpen(false)}
+        />
+      )}
 
       <SchemaModal open={modal === "schema"} onClose={() => setModal(null)} schema={data.schema} />
 

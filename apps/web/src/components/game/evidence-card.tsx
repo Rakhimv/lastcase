@@ -41,7 +41,7 @@ export function EvidenceCard({ stages, found }: { stages: PublicCaseStage[]; fou
       icon={<PuzzlePiece size={26} weight="fill" className="text-red" />}
       title={
         <>
-          Улики <span className="tabular-nums">({found.length} / {stages.length})</span>
+          Улики <span className="tabular-nums">({found.filter(Boolean).length} / {stages.length})</span>
         </>
       }
       bodyClass="px-3 pb-3"

@@ -5,11 +5,13 @@ import type { CaseManifest } from "@lastcase/shared";
 // Данные кейса лежат в cases/<slug>/seed.sql.
 export const mockCases: CaseManifest[] = [
   {
-    slug: "proekt",
+    slug: "last-commit",
     caseNumber: "1",
-    title: "Проект",
+    title: "Последний коммит",
     brief:
-      "В офисе IT-компании «Проект» утром 15 марта в Переговорной Б найден мёртвым senior-разработчик Артём Кузнецов. Последний раз его видели накануне вечером. В базе компании есть всё: сотрудники, проходы по картам, встречи, переписка и платежи.",
+      "В офисе IT-компании «НоваТех» утром 15 марта в Переговорной Б найден мёртвым senior-разработчик Артём Кузнецов. Последний раз его видели накануне вечером. В базе компании есть всё: сотрудники, проходы по картам, встречи, переписка и платежи.",
+    tagline: "Вечером — встреча в переговорной. Утром — тело. Турникеты помнят, кто приходил.",
+    incident: { date: "14–15 марта", place: "НоваТех, Переговорная Б" },
     goal: "Назовите убийцу",
     coverImage: "/assets/building.webp",
     difficulty: 2,
@@ -146,10 +148,10 @@ export const mockCases: CaseManifest[] = [
         check: "value",
         answer: "ООО Вектор|вектор|ооо «вектор»",
         referenceSql:
-          "SELECT sender, amount FROM payments WHERE employee_id = 12 AND sender <> 'ООО «Проект»'",
+          "SELECT sender, amount FROM payments WHERE employee_id = 12 AND sender <> 'ООО «НоваТех»'",
         hints: [
           "Смотри таблицу payments.",
-          "Зарплату платит ООО «Проект» — отфильтруй всех остальных отправителей.",
+          "Зарплату платит ООО «НоваТех» — отфильтруй всех остальных отправителей.",
           "Отсортируй по amount DESC.",
         ],
         evidence: {

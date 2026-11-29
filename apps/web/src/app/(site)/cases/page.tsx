@@ -19,7 +19,7 @@ export default function CasesPage() {
             className="paper group relative block p-4 transition hover:-translate-y-1"
             style={{ rotate: `${i % 2 ? 1 : -1}deg` }}
           >
-            <Pushpin className="-top-3 left-1/2 h-10 w-8 -translate-x-1/2" />
+            <Pushpin className="-top-5 left-1/2 z-10 w-12 -translate-x-1/2" />
             {c.coverImage && (
               <div className="relative aspect-[16/9] overflow-hidden rounded-sm">
                 <Image src={c.coverImage} alt="" fill sizes="360px" className="object-cover sepia-[.25]" />

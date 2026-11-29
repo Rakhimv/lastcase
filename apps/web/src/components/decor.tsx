@@ -1,33 +1,56 @@
 import type { CSSProperties } from "react";
 
-/** Красная канцелярская кнопка */
+/** Красная канцелярская кнопка (фото с тенью). Остриё — в левом нижнем углу картинки */
 export function Pushpin({ className = "", style }: { className?: string; style?: CSSProperties }) {
   return (
-    <svg viewBox="0 0 40 48" className={`pointer-events-none absolute drop-shadow-[2px_4px_3px_rgba(0,0,0,.5)] ${className}`} style={style} aria-hidden>
-      <defs>
-        <radialGradient id="pin-head" cx="0.35" cy="0.3" r="0.75">
-          <stop offset="0" stopColor="#ff8a80" />
-          <stop offset="0.45" stopColor="#e53935" />
-          <stop offset="1" stopColor="#8e0f0f" />
-        </radialGradient>
-      </defs>
-      <path d="M20 28 L17 46 L20 47 L23 46 Z" fill="#9e9e9e" />
-      <ellipse cx="20" cy="27" rx="9" ry="3.5" fill="#a3161b" />
-      <path d="M13 16 Q20 30 27 16 Z" fill="#c62828" />
-      <circle cx="20" cy="13" r="11" fill="url(#pin-head)" />
-      <ellipse cx="16" cy="9" rx="3.5" ry="2.2" fill="white" opacity="0.55" />
-    </svg>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src="/assets/pin.webp" alt="" aria-hidden draggable={false} className={`pointer-events-none absolute select-none ${className}`} style={style} />
   );
 }
 
-/** Полоска скотча */
+/** Полоска бумажного скотча (фото) */
 export function Tape({ className = "", style }: { className?: string; style?: CSSProperties }) {
   return (
-    <span
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/assets/tape.webp"
+      alt=""
       aria-hidden
-      className={`pointer-events-none absolute block h-7 w-24 bg-[#e9dcb8]/80 shadow-[0_1px_3px_rgba(0,0,0,.25)] [clip-path:polygon(3%_8%,97%_0,100%_88%,95%_100%,4%_94%,0_15%)] ${className}`}
+      draggable={false}
+      className={`pointer-events-none absolute w-28 select-none opacity-90 drop-shadow-[0_2px_2px_rgba(0,0,0,.25)] ${className}`}
       style={style}
     />
+  );
+}
+
+/** Пылинки, медленно плывущие в свете лампы */
+const MOTES = Array.from({ length: 22 }, (_, i) => ({
+  left: (i * 37) % 100,
+  top: 20 + ((i * 53) % 75),
+  size: 1.5 + (i % 3),
+  delay: -((i * 1.7) % 14),
+  dur: 12 + (i % 5) * 3,
+}));
+
+export function DustMotes({ className = "" }: { className?: string }) {
+  return (
+    <div aria-hidden className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}>
+      {MOTES.map((m, i) => (
+        <span
+          key={i}
+          className="animate-mote absolute rounded-full bg-[#ffd9a0]"
+          style={{
+            left: `${m.left}%`,
+            top: `${m.top}%`,
+            width: m.size,
+            height: m.size,
+            animationDelay: `${m.delay}s`,
+            animationDuration: `${m.dur}s`,
+            boxShadow: "0 0 6px 1px rgba(255,200,130,.6)",
+          }}
+        />
+      ))}
+    </div>
   );
 }
 

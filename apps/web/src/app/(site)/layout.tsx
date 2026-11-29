@@ -5,8 +5,8 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="relative isolate flex min-h-screen flex-col">
       <div className="fixed inset-0 -z-10">
-        <Image src="/assets/bg-office.webp" alt="" fill priority sizes="100vw" className="scale-105 object-cover blur-[3px]" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_60%_40%,rgba(30,18,10,.4),rgba(10,6,3,.88)_75%)]" />
+        <Image src="/assets/bg-office.webp" alt="" fill priority sizes="100vw" className="scale-105 object-cover blur-[2px] brightness-110" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_60%_40%,rgba(40,24,12,.1),rgba(12,7,3,.7)_80%)]" />
       </div>
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5">
         <Link href="/">
