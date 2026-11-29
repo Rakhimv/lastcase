@@ -35,7 +35,7 @@ export function ResultsCard({
   const ok = result && !result.error;
 
   return (
-    <section className={`paper flex min-h-0 flex-col ${expanded ? "fixed inset-6 z-40" : "relative flex-1"}`}>
+    <section className={`paper flex min-h-0 flex-col ${expanded ? "fixed inset-6 z-40" : "relative"}`}>
       <header className="flex items-center gap-2.5 px-4 pb-2 pt-3">
         {result?.error ? (
           <WarningOctagon size={24} weight="fill" className="text-red" />
@@ -56,13 +56,13 @@ export function ResultsCard({
           <button
             disabled={!ok}
             onClick={() => result && downloadCsv(result)}
-            className="flex items-center gap-1.5 rounded-md border border-paper-line bg-white/45 px-3 py-1.5 text-[13px] font-medium transition hover:bg-white/75 disabled:opacity-40"
+            className="btn btn-sm"
           >
             <DownloadSimple size={16} weight="bold" /> Скачать
           </button>
           <button
             onClick={onToggleExpand}
-            className="grid h-8 w-8 place-items-center rounded-md border border-paper-line bg-white/45 hover:bg-white/75"
+            className="btn-icon !h-8 !w-8"
             aria-label={expanded ? "Свернуть" : "Развернуть"}
           >
             {expanded ? <ArrowsIn size={16} /> : <ArrowsOut size={16} />}
@@ -70,11 +70,11 @@ export function ResultsCard({
         </div>
       </header>
 
-      <div className="paper-scroll mx-3 mb-3 min-h-[180px] flex-1 overflow-auto rounded border border-paper-line bg-white/35">
+      <div className={`paper-scroll mx-3 mb-3 overflow-auto rounded border border-paper-line bg-white/35 ${expanded ? "flex-1" : "max-h-[420px]"}`}>
         {!result && (
-          <div className="grid h-full place-items-center p-6 text-center text-sm text-ink-soft">
+          <div className="px-4 py-5 text-center text-sm text-ink-soft">
             <div>
-              <MagnifyingGlass size={34} className="mx-auto mb-2 opacity-50" />
+              <MagnifyingGlass size={24} className="mx-auto mb-1 opacity-50" />
               Выполни запрос — здесь появятся строки из базы.
               <div className="mt-1 text-xs">
                 <kbd className="rounded border border-paper-line bg-white/60 px-1.5 font-mono">Ctrl</kbd> +{" "}

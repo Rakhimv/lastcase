@@ -15,7 +15,7 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 import type { Evidence } from "@lastcase/shared";
-import { DustMotes, Pushpin } from "@/components/decor";
+import { Pushpin } from "@/components/decor";
 import { useLocalState } from "@/lib/use-local-state";
 import { HypothesisForm, tiltOf, type Hypothesis } from "./hypotheses-card";
 
@@ -142,7 +142,6 @@ export function InvestigationBoard({
       <div className="absolute inset-0 bg-[url('/assets/cork.webp')] bg-[length:380px] brightness-[.62] saturate-[.85]" />
       <div className="animate-glow pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse,rgba(255,200,130,.28),transparent_65%)]" />
       <div className="pointer-events-none absolute inset-0 shadow-[inset_0_0_180px_60px_rgba(0,0,0,.85)]" />
-      <DustMotes className="opacity-70" />
 
       {/* панель */}
       <div className="relative z-20 flex items-center gap-3 border-b border-white/10 bg-black/55 px-5 py-3 text-[#f4ead8] backdrop-blur">
@@ -157,7 +156,7 @@ export function InvestigationBoard({
         <div className="ml-auto flex items-center gap-2">
           <button
             onClick={() => setAdding((a) => !a)}
-            className="flex items-center gap-1.5 rounded-lg bg-[#f3dc8a] px-3 py-2 text-[13px] font-bold text-ink hover:brightness-105"
+            className="btn"
           >
             <Plus size={15} weight="bold" /> Записка
           </button>
@@ -166,22 +165,20 @@ export function InvestigationBoard({
               setLinking((l) => !l);
               setFrom(null);
             }}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-bold transition ${
-              linking ? "btn-red" : "bg-white/10 hover:bg-white/20"
-            }`}
+            className={`btn ${linking ? "ring-2 ring-white/80 ring-offset-2 ring-offset-black" : ""}`}
           >
             <LinkSimple size={15} weight="bold" /> Нитка
           </button>
           {links.length > 0 && (
             <button
               onClick={() => setBoard((s) => ({ ...s, links: [] }))}
-              className="flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-2 text-[13px] hover:bg-white/20"
+              className="btn"
               title="Убрать все нитки"
             >
               <Trash size={15} /> Нитки
             </button>
           )}
-          <button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-lg bg-white/10 hover:bg-white/20" aria-label="Закрыть">
+          <button onClick={onClose} className="btn-icon" aria-label="Закрыть">
             <X size={18} weight="bold" />
           </button>
         </div>
@@ -283,7 +280,7 @@ function EvidencePolaroid({ e, n }: { e: Evidence; n: number }) {
         )}
         <span className="absolute left-1.5 top-1.5 rounded-sm bg-red px-1.5 text-[10px] font-bold text-white">#{n + 1}</span>
       </div>
-      <div className="mt-1.5 font-hand text-[21px] font-bold leading-6 text-ink">{e.title}</div>
+      <div className="mt-1.5 font-hand text-[21px] leading-6 text-ink">{e.title}</div>
       <div className="text-[11.5px] leading-snug text-ink-soft">{e.description}</div>
     </div>
   );
@@ -292,7 +289,7 @@ function EvidencePolaroid({ e, n }: { e: Evidence; n: number }) {
 function StickyNote({ h, onRemove }: { h: Hypothesis; onRemove: () => void }) {
   return (
     <div className="min-h-[120px] bg-[#f3dc8a] px-3.5 pb-3 pt-5 [background-image:linear-gradient(180deg,rgba(0,0,0,.05),transparent_30%)]">
-      <div className="font-hand text-[23px] font-bold leading-6 text-ink">{h.title}</div>
+      <div className="font-hand text-[23px] leading-6 text-ink">{h.title}</div>
       {h.text && <div className="mt-1 font-hand text-[19px] leading-5 text-ink/75">{h.text}</div>}
       <button
         onClick={onRemove}

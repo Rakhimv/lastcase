@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Caveat, JetBrains_Mono, Montserrat, Roboto } from "next/font/google";
+import { JetBrains_Mono, Montserrat, Neucha, Roboto } from "next/font/google";
 import "./globals.css";
 
 const montserrat = Montserrat({
@@ -19,10 +19,11 @@ const jetbrains = JetBrains_Mono({
   subsets: ["latin", "cyrillic"],
 });
 
-const caveat = Caveat({
-  variable: "--font-caveat",
+// ровный рукописный — для записок и тизера
+const hand = Neucha({
+  variable: "--font-neucha",
   subsets: ["latin", "cyrillic"],
-  weight: ["600", "700"],
+  weight: "400",
 });
 
 export const metadata: Metadata = {
@@ -34,7 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="ru"
-      className={`${montserrat.variable} ${roboto.variable} ${jetbrains.variable} ${caveat.variable} h-full antialiased`}
+      className={`${montserrat.variable} ${roboto.variable} ${jetbrains.variable} ${hand.variable} h-full antialiased`}
     >
       <body className="min-h-full">{children}</body>
     </html>

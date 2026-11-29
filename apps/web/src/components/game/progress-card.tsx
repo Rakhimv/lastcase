@@ -80,7 +80,7 @@ export function ProgressCard({
             <div className="text-[14px]">
               <span className="font-bold">Финал.</span> Улики собраны — пора назвать убийцу.
             </div>
-            <button onClick={onAccuse} className="btn-red flex items-center gap-1.5 rounded-md px-3.5 py-2 text-[13px] font-bold">
+            <button onClick={onAccuse} className="btn">
               Назвать убийцу <ArrowRight size={14} weight="bold" />
             </button>
           </div>
@@ -100,7 +100,7 @@ export function ProgressCard({
                 />
                 <button
                   disabled={busy || !value.trim()}
-                  className="flex items-center gap-1.5 rounded-md border-2 border-red px-3 py-1 text-[13px] font-bold text-red transition hover:bg-red hover:text-white disabled:opacity-50"
+                  className="btn"
                 >
                   {busy && <CircleNotch size={14} className="animate-spin" />}
                   Проверить

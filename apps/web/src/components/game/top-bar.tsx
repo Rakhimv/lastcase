@@ -23,8 +23,7 @@ export function TopBar({
   onReset: () => void;
 }) {
   const pct = total ? Math.round((solved / total) * 100) : 0;
-  const iconBtn =
-    "grid h-11 w-11 place-items-center rounded-full border border-white/10 bg-black/55 text-white/85 shadow-lg backdrop-blur transition hover:bg-black/75 hover:text-white";
+  const iconBtn = "btn-icon !h-11 !w-11 !rounded-full";
 
   return (
     <div className="flex w-[400px] shrink-0 flex-col items-end gap-2.5">

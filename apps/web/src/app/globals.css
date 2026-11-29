@@ -26,7 +26,7 @@
   --font-sans: var(--font-roboto);
   --font-display: var(--font-montserrat);
   --font-mono: var(--font-jetbrains);
-  --font-hand: var(--font-caveat);
+  --font-hand: var(--font-neucha);
 }
 
 /* фон только у html: фон body перекрыл бы слои с отрицательным z-index */
@@ -36,6 +36,15 @@ html {
 body {
   color: #f4ead8;
   font-family: var(--font-roboto), system-ui, sans-serif;
+}
+
+button,
+a,
+input,
+textarea {
+  transition-property: color, background-color, border-color, box-shadow, opacity, filter, transform;
+  transition-duration: 0.2s;
+  transition-timing-function: ease;
 }
 
 ::selection {
@@ -74,21 +83,82 @@ body {
   );
 }
 
-/* ===== Кнопки ===== */
-.btn-red {
+/* ===== Кнопки: один стиль везде, как «Выполнить» ===== */
+.btn-red,
+.btn,
+.btn-icon {
   color: white;
   background: linear-gradient(180deg, #f0453c 0%, #c8221d 100%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.35),
     inset 0 -2px 0 rgba(0, 0, 0, 0.2),
     0 6px 16px -6px rgba(224, 49, 43, 0.8);
-  transition: filter 0.15s, transform 0.15s;
+  transition:
+    filter 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    opacity 0.2s ease;
 }
-.btn-red:hover {
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+  border-radius: 8px;
+  padding: 0.5rem 0.95rem;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.btn-sm {
+  padding: 0.3rem 0.7rem;
+  font-size: 12.5px;
+  border-radius: 7px;
+}
+.btn-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  border-radius: 8px;
+}
+.btn-red:hover,
+.btn:hover,
+.btn-icon:hover {
   filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.2),
+    0 10px 20px -8px rgba(224, 49, 43, 0.9);
 }
-.btn-red:active {
+.btn-red:active,
+.btn:active,
+.btn-icon:active {
   transform: translateY(1px);
+}
+.btn:disabled,
+.btn-icon:disabled,
+.btn-red:disabled {
+  opacity: 0.45;
+  filter: grayscale(0.3);
+  transform: none;
+  cursor: not-allowed;
+}
+
+/* плавное раскрытие: обёртка с grid-rows 0fr -> 1fr */
+.expander {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.3s ease;
+}
+.expander[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+.expander > * {
+  overflow: hidden;
+  min-height: 0;
 }
 
 /* ===== Скроллбары на бумаге ===== */
@@ -121,21 +191,18 @@ body {
   0%, 91%, 95%, 100% { opacity: 1; }
   93% { opacity: 0.8; }
 }
-@keyframes mote {
-  0% { transform: translate(0, 0); opacity: 0; }
-  15% { opacity: 0.8; }
-  50% { transform: translate(18px, -60px); opacity: 0.5; }
-  85% { opacity: 0.7; }
-  100% { transform: translate(-10px, -130px); opacity: 0; }
-}
 @keyframes glow {
   0%, 100% { opacity: 0.85; transform: scale(1); }
   45% { opacity: 1; transform: scale(1.04); }
   47% { opacity: 0.7; }
   49% { opacity: 1; }
 }
-.animate-mote { animation: mote 15s linear infinite; }
 .animate-glow { animation: glow 6s ease-in-out infinite; }
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.animate-fade { animation: fade 0.25s ease-out both; }
 .animate-reveal { animation: reveal 0.35s ease-out both; }
 .animate-pop { animation: pop-in 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
 .animate-stamp { animation: stamp 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) 0.25s both; }
@@ -143,7 +210,7 @@ body {
 .animate-flicker { animation: flicker 7s infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-reveal, .animate-pop, .animate-stamp, .animate-shake, .animate-flicker, .animate-mote, .animate-glow {
+  .animate-fade, .animate-reveal, .animate-pop, .animate-stamp, .animate-shake, .animate-flicker, .animate-glow {
     animation-duration: 1ms;
     animation-delay: 0ms;
   }

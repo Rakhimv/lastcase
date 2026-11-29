@@ -23,37 +23,6 @@ export function Tape({ className = "", style }: { className?: string; style?: CS
   );
 }
 
-/** Пылинки, медленно плывущие в свете лампы */
-const MOTES = Array.from({ length: 22 }, (_, i) => ({
-  left: (i * 37) % 100,
-  top: 20 + ((i * 53) % 75),
-  size: 1.5 + (i % 3),
-  delay: -((i * 1.7) % 14),
-  dur: 12 + (i % 5) * 3,
-}));
-
-export function DustMotes({ className = "" }: { className?: string }) {
-  return (
-    <div aria-hidden className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}>
-      {MOTES.map((m, i) => (
-        <span
-          key={i}
-          className="animate-mote absolute rounded-full bg-[#ffd9a0]"
-          style={{
-            left: `${m.left}%`,
-            top: `${m.top}%`,
-            width: m.size,
-            height: m.size,
-            animationDelay: `${m.delay}s`,
-            animationDuration: `${m.dur}s`,
-            boxShadow: "0 0 6px 1px rgba(255,200,130,.6)",
-          }}
-        />
-      ))}
-    </div>
-  );
-}
-
 /** Скрепка */
 export function Paperclip({ className = "", style }: { className?: string; style?: CSSProperties }) {
   return (

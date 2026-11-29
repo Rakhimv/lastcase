@@ -6,7 +6,6 @@ import Link from "next/link";
 import { CaretRight, CircleNotch, Crosshair } from "@phosphor-icons/react";
 import type { Evidence, PublicCase, QueryResponse } from "@lastcase/shared";
 import { checkAnswer, getHint, runQuery } from "@/app/(game)/case/[slug]/actions";
-import { DustMotes } from "@/components/decor";
 import { Modal, Toast, type ToastKind } from "@/components/ui";
 import { useLocalState } from "@/lib/use-local-state";
 import { BriefCard } from "./brief-card";
@@ -129,7 +128,6 @@ export function CaseScreen({ data }: { data: PublicCase }) {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_60%_35%,rgba(40,24,12,.05),rgba(12,7,3,.6)_80%)]" />
         <div className="animate-glow absolute right-[8%] top-[18%] h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(255,190,110,.22),transparent_65%)] mix-blend-screen" />
         <div className="absolute inset-y-0 left-0 w-56 bg-gradient-to-r from-black/75 to-transparent" />
-        <DustMotes className="opacity-60" />
       </div>
 
       <div className="flex min-h-screen">
@@ -138,14 +136,7 @@ export function CaseScreen({ data }: { data: PublicCase }) {
         <main className="min-w-0 flex-1 px-4 pb-5 pt-4 xl:pl-2">
           <div className="mx-auto flex max-w-[1500px] flex-col gap-4">
             <div className="flex flex-wrap items-start gap-4 xl:flex-nowrap">
-              <CaseHeader
-                caseNumber={data.caseNumber}
-                title={data.title}
-                tagline={data.tagline}
-                incident={data.incident}
-                difficulty={data.difficulty}
-                minutes={data.estimatedMinutes}
-              />
+              <CaseHeader caseNumber={data.caseNumber} title={data.title} tagline={data.tagline} />
               <TopBar
                 solved={Math.min(progress.solved, n)}
                 total={n}
@@ -160,13 +151,13 @@ export function CaseScreen({ data }: { data: PublicCase }) {
               />
             </div>
 
-            <div className="grid items-stretch gap-4 lg:grid-cols-[290px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)_290px]">
-              <div className="flex flex-col gap-4">
+            <div className="grid items-start gap-4 lg:grid-cols-[290px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)_290px]">
+              <div className="animate-reveal flex flex-col gap-4">
                 <BriefCard brief={data.brief} goal={data.goal} image={data.coverImage} />
                 <SchemaCard schema={data.schema} onOpenFull={() => setModal("schema")} onInsert={setSqlText} />
               </div>
 
-              <div className="flex min-w-0 flex-col gap-4">
+              <div className="animate-reveal flex min-w-0 flex-col gap-4 [animation-delay:80ms]">
                 <SqlCard
                   value={sqlText}
                   onChange={setSqlText}
@@ -188,7 +179,7 @@ export function CaseScreen({ data }: { data: PublicCase }) {
                 <ProgressCard stages={data.stages} solved={progress.solved} onAnswer={answer} onAccuse={() => setModal("accuse")} />
               </div>
 
-              <div className="flex flex-col gap-4 lg:col-span-2 xl:col-span-1">
+              <div className="animate-reveal flex flex-col gap-4 lg:col-span-2 xl:col-span-1 [animation-delay:160ms]">
                 <EvidenceCard stages={data.stages} found={progress.evidence} />
                 <HypothesesCard
                   items={hypotheses}
@@ -198,7 +189,7 @@ export function CaseScreen({ data }: { data: PublicCase }) {
                 />
                 <button
                   onClick={() => (progress.solved >= n ? setModal("closed") : setModal("accuse"))}
-                  className="btn-red group flex h-[74px] shrink-0 items-center justify-center gap-3 rounded-xl font-display text-[20px] font-extrabold"
+                  className="btn group !h-[70px] !rounded-xl !font-display !text-[20px] !font-extrabold"
                 >
                   <Crosshair size={32} weight="bold" />
                   Назвать убийцу
@@ -251,10 +242,10 @@ export function CaseScreen({ data }: { data: PublicCase }) {
           ))}
         </div>
         <div className="mt-5 flex justify-end gap-2">
-          <button onClick={reset} className="rounded-md px-4 py-2 text-sm font-medium text-ink-soft hover:text-ink">
+          <button onClick={reset} className="btn">
             Пройти заново
           </button>
-          <Link href="/cases" className="btn-red rounded-md px-4 py-2 text-sm font-bold">
+          <Link href="/cases" className="btn">
             К другим делам
           </Link>
         </div>
@@ -272,7 +263,7 @@ export function CaseScreen({ data }: { data: PublicCase }) {
         />
         <div className="mt-6 flex items-center justify-between border-t border-paper-line pt-4">
           <span className="text-sm text-ink-soft">Сбросить прогресс, улики и очки этого дела</span>
-          <button onClick={reset} className="rounded-md border-2 border-red px-3 py-1.5 text-sm font-bold text-red hover:bg-red hover:text-white">
+          <button onClick={reset} className="btn">
             Сбросить
           </button>
         </div>
@@ -322,7 +313,7 @@ function AccuseModal({
           placeholder="Имя и фамилия"
           className="flex-1 rounded-md border border-paper-line bg-white/65 px-3 py-2 outline-none focus:border-red"
         />
-        <button disabled={busy} className="btn-red flex items-center gap-2 rounded-md px-5 font-bold">
+        <button disabled={busy} className="btn">
           {busy && <CircleNotch size={16} className="animate-spin" />}
           Обвинить
         </button>

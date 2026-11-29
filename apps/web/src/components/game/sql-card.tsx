@@ -43,7 +43,7 @@ export function SqlCard({
             onClick={onRun}
             disabled={running}
             title="Выполнить (Ctrl+Enter)"
-            className="btn-red flex items-center gap-2 rounded-md px-4 py-2 text-[13.5px] font-bold disabled:opacity-70"
+            className="btn"
           >
             {running ? <CircleNotch size={15} weight="bold" className="animate-spin" /> : <Play size={15} weight="fill" />}
             Выполнить
@@ -52,14 +52,14 @@ export function SqlCard({
             onClick={onHint}
             disabled={hintsLeft <= 0}
             title={hintsLeft > 0 ? `Осталось подсказок: ${hintsLeft} · −50 очков` : "Подсказок больше нет"}
-            className="flex items-center gap-2 rounded-md bg-[#3a3d44] px-4 py-2 text-[13.5px] font-semibold text-white transition hover:bg-[#464a52] disabled:opacity-40"
+            className="btn"
           >
-            <Trophy size={16} weight="fill" className="text-gold" />
+            <Trophy size={16} weight="fill" className="text-[#ffd36b]" />
             Подсказка
           </button>
           <button
             onClick={onToggleExpand}
-            className="grid h-9 w-9 place-items-center rounded-md text-white/70 transition hover:bg-white/10 hover:text-white"
+            className="btn-icon"
             aria-label={expanded ? "Свернуть" : "Развернуть"}
           >
             {expanded ? <ArrowsIn size={20} /> : <ArrowsOut size={20} />}

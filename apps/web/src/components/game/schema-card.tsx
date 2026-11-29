@@ -33,9 +33,9 @@ export function SchemaCard({
       action={
         <button
           onClick={onOpenFull}
-          className="flex items-center gap-1.5 whitespace-nowrap rounded-md border border-paper-line bg-white/40 px-2.5 py-1 text-[12px] font-medium hover:bg-white/70"
+          className="btn btn-sm"
         >
-          Открыть схему <ArrowRight size={13} weight="bold" />
+          Открыть <ArrowRight size={13} weight="bold" />
         </button>
       }
     >
@@ -57,8 +57,9 @@ export function SchemaCard({
                 <span className="rounded bg-ink/10 px-1.5 text-[10.5px] font-medium text-ink-soft">{t.columns.length}</span>
                 <CaretDown size={12} weight="bold" className={`shrink-0 text-ink-soft transition ${isOpen ? "rotate-180" : ""}`} />
               </button>
-              {isOpen && (
-                <div className="animate-reveal border-t border-paper-line px-2.5 pb-2 pt-1.5">
+              <div className="expander" data-open={isOpen}>
+                <div>
+                <div className="border-t border-paper-line px-2.5 pb-2 pt-1.5">
                   <p className="mb-1 text-[11.5px] text-ink-soft">{t.description}</p>
                   <ul className="font-mono text-[12px]">
                     {t.columns.map((c) => (
@@ -73,12 +74,13 @@ export function SchemaCard({
                   </ul>
                   <button
                     onClick={() => onInsert(`SELECT *\nFROM ${t.name}\nLIMIT 20;`)}
-                    className="mt-1.5 text-[11.5px] font-semibold text-red hover:underline"
+                    className="btn btn-sm mt-2"
                   >
-                    Вставить в запрос →
+                    Вставить в запрос
                   </button>
                 </div>
-              )}
+                </div>
+              </div>
             </li>
           );
         })}
