@@ -6,28 +6,53 @@
 
 ```
 apps/web/          Next.js 16 (App Router) — сайт и мета-API
-services/runner/   исполнитель SQL игрока (песочница)
+services/runner/   исполнитель SQL игрока (Fastify + libpg-query + pg)
 packages/shared/   общие типы и контракт API (@lastcase/shared)
-db/cases/init/     init-скрипты БД кейсов (роль player)
-db/meta/           миграции мета-БД
-cases/<slug>/      кейсы
+db/cases/init/     init-скрипт БД кейсов (роль player)
+cases/<slug>/      кейсы: seed.sql или schema.sql + story.sql
+docs/design/       макет и исходники логотипа
 ```
 
-## Запуск локально
+## Быстрый старт (только фронт, без Docker)
+
+```bash
+pnpm install
+pnpm dev          # http://localhost:3000/case/last-commit
+```
+
+Без `RUNNER_URL` запросы игрока выполняются в dev-песочнице на PGlite (Postgres в WASM).
+
+## Полный стек (фронт + runner + Postgres)
 
 Нужны Node 22+, pnpm 10+, Docker.
 
 ```bash
 pnpm install
-cp .env.example .env
-pnpm db:up        # Postgres: meta на :5432, cases на :5433
-pnpm dev          # http://localhost:3000
+cp .env.example .env                                  # пароли БД
+cp services/runner/.env.example services/runner/.env  # PGPASSWORD = CASES_PLAYER_PASSWORD
+echo RUNNER_URL=http://127.0.0.1:4001 > apps/web/.env.local
+
+pnpm db:up                           # cases на :5433, meta на :5434
+pnpm --filter runner cases:load      # cases/* → схемы case_<slug> + права player
+pnpm --filter runner dev             # runner на :4001
+pnpm dev                             # сайт на :3000
 ```
 
-Проверки перед PR:
+### Runner: что разрешено игроку
+
+- ровно один `SELECT` / `WITH … SELECT` (проверка AST через libpg-query);
+- только таблицы своего кейса; `pg_*`, `information_schema`, чужие схемы запрещены;
+- функции — по белому списку (`services/runner/src/checkStatement.ts`): агрегаты, окна, строки, даты, JSONB, полнотекст;
+- read-only транзакция, `statement_timeout 3s`, максимум 500 строк (курсор), 1 запрос/с на игрока (`x-player-id`).
+
+Ответ — `QueryResponse` из `@lastcase/shared`; ошибки — `{ code, message }`.
+
+## Проверки перед PR
 
 ```bash
 pnpm typecheck && pnpm lint
+pnpm --filter runner test          # юнит-тесты проверки SQL
+pnpm --filter runner test:api      # API-тесты (нужен запущенный runner + БД)
 ```
 
 ## Правила
@@ -35,9 +60,3 @@ pnpm typecheck && pnpm lint
 - В `main` напрямую не пушим, только PR + ревью второго
 - Коммиты: `feat: …`, `fix: …`, `chore: …`
 - `packages/shared` меняем только через PR, который видели оба
-
-## Стиль
-
-Бумага, чернила и один красный акцент. Тёмная тема — «ночной офис» (по `prefers-color-scheme`).
-Шрифты: Oswald (заголовки) + IBM Plex Mono (текст и SQL), оба с кириллицей.
-Цвета — CSS-переменные в `apps/web/src/app/globals.css` (`bg-paper`, `text-ink`, `text-red`…).

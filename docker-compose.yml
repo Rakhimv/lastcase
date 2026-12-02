@@ -1,27 +1,41 @@
-services:
+﻿services:
+  # Мета-БД платформы: пользователи, кейсы, прогресс
+  # (5434 снаружи — 5432 часто занят локальным Postgres)
   meta-db:
-    image: postgres:16-alpine
+    image: postgres:16
     environment:
-      POSTGRES_USER: lastcase
-      POSTGRES_PASSWORD: lastcase
       POSTGRES_DB: lastcase_meta
-    ports:
-      - "5432:5432"
-    volumes:
-      - meta-data:/var/lib/postgresql/data
-
-  cases-db:
-    image: postgres:16-alpine
-    environment:
       POSTGRES_USER: lastcase
-      POSTGRES_PASSWORD: lastcase
-      POSTGRES_DB: lastcase_cases
+      POSTGRES_PASSWORD: ${META_POSTGRES_PASSWORD:?Set META_POSTGRES_PASSWORD in .env}
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5434:5432"
     volumes:
-      - cases-data:/var/lib/postgresql/data
+      - meta_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U lastcase -d lastcase_meta"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # БД кейсов (песочница): каждая история — своя схема case_<slug>
+  cases-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: cases
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${CASES_POSTGRES_PASSWORD:?Set CASES_POSTGRES_PASSWORD in .env}
+      CASES_PLAYER_PASSWORD: ${CASES_PLAYER_PASSWORD:?Set CASES_PLAYER_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - cases_data:/var/lib/postgresql/data
       - ./db/cases/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d cases"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
 
 volumes:
-  meta-data:
-  cases-data:
+  meta_data:
+  cases_data:

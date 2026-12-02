@@ -80,7 +80,7 @@ UPDATE employees SET full_name = 'Сергей Громов', department_id = 6,
 
 -- ===== Проходы по картам: шум за 2–14 марта, только рабочие часы =====
 INSERT INTO access_logs (employee_id, room, direction, logged_at)
-SELECT e.id, 'Главный вход', 'in', d + interval '8 hours' + random() * interval '2 hours'
+SELECT e.id, 'Главный вход', 'in', date_trunc('second', d + interval '8 hours' + random() * interval '2 hours')
 FROM employees e, generate_series(timestamp '2026-03-02', timestamp '2026-03-14', interval '1 day') d
 WHERE extract(isodow FROM d) < 6
   AND NOT (e.id IN (7, 12) AND d = timestamp '2026-03-14');
@@ -89,7 +89,7 @@ INSERT INTO access_logs (employee_id, room, direction, logged_at)
 SELECT e.id,
   (ARRAY['Опенспейс','Переговорная А','Переговорная Б','Кухня','Серверная','Архив'])[1 + floor(random()*6)::int],
   'in',
-  d + interval '10 hours' + random() * interval '8 hours'
+  date_trunc('second', d + interval '10 hours' + random() * interval '8 hours')
 FROM employees e,
      generate_series(timestamp '2026-03-02', timestamp '2026-03-14', interval '1 day') d,
      generate_series(1, 3) k
@@ -98,7 +98,7 @@ WHERE extract(isodow FROM d) < 6
   AND NOT (e.id IN (7, 12) AND d = timestamp '2026-03-14');
 
 INSERT INTO access_logs (employee_id, room, direction, logged_at)
-SELECT e.id, 'Главный вход', 'out', d + interval '17 hours' + random() * interval '150 minutes'
+SELECT e.id, 'Главный вход', 'out', date_trunc('second', d + interval '17 hours' + random() * interval '150 minutes')
 FROM employees e, generate_series(timestamp '2026-03-02', timestamp '2026-03-14', interval '1 day') d
 WHERE extract(isodow FROM d) < 6
   AND NOT (e.id IN (7, 12) AND d = timestamp '2026-03-14');
@@ -131,7 +131,7 @@ INSERT INTO meetings (organizer_id, room, title, starts_at, duration_min) VALUES
 -- ===== Переписка =====
 INSERT INTO messages (sender_id, receiver_id, sent_at, body)
 SELECT 1 + floor(random()*60)::int, 1 + floor(random()*60)::int,
-  timestamp '2026-03-02 09:00' + floor(random()*13)::int * interval '1 day' + random() * interval '11 hours',
+  date_trunc('second', timestamp '2026-03-02 09:00' + floor(random()*13)::int * interval '1 day' + random() * interval '11 hours'),
   (ARRAY['Привет! Глянь задачу в трекере','Созвон в 15:00 в силе?','Скинул отчёт на почту','Кто взял ключ от Переговорной А?',
          'Обед в 13?','Релиз переносим на пятницу','Спасибо!','Посмотри ПР, пожалуйста','Я сегодня из дома','Кофемашина опять сломалась',
          'Можешь подменить на планёрке?','Ок','Договорились','Цифры по бюджету сходятся','Кто-нибудь видел мою зарядку?'])[1 + floor(random()*15)::int]
