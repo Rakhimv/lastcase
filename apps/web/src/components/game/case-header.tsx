@@ -1,22 +1,31 @@
-import { Pushpin, Scribble, Stamp, Tape } from "@/components/decor";
+import Image from "next/image";
+import { Pushpin, Scribble } from "@/components/decor";
 
-export function CaseHeader({ caseNumber, title, tagline }: { caseNumber: string; title: string; tagline: string }) {
+export function CaseHeader({ caseNumber, title, tagline, image }: { caseNumber: string; title: string; tagline: string; image?: string }) {
   return (
-    <div className="relative min-w-0 flex-1">
-      <Tape className="-left-6 -top-1 z-10 w-32 -rotate-[28deg]" />
-      <Pushpin className="-top-3 left-6 z-20 w-14 drop-shadow-[2px_6px_4px_rgba(0,0,0,.35)]" />
-      <div className="paper torn flex min-h-[118px] items-stretch rounded-none">
-        <div className="flex shrink-0 flex-col justify-center pl-[76px] pr-7">
-          <div className="text-[13px] font-bold uppercase tracking-[0.18em] text-red">Дело №{caseNumber}</div>
-          <h1 className="mt-1 font-display text-[36px] font-black leading-[1.02] tracking-tight">{title}</h1>
-          <Scribble className="mt-0.5 h-3.5 w-[80%]" />
+    <div className="flex min-h-[118px] min-w-0 flex-1 items-center gap-6">
+      <div className="shrink-0">
+        <div className="paper relative inline-block -rotate-3 rounded-[3px] px-3 py-1 font-display text-[13px] font-extrabold uppercase tracking-[0.12em] !text-red">
+          <Pushpin className="-left-3 -top-4 w-8" />
+          Дело №{caseNumber}
         </div>
-        <div className="my-4 border-l-2 border-dashed border-paper-line" />
-        <p className="flex min-w-0 flex-1 items-center py-4 pl-6 pr-4 font-hand text-[20px] leading-[1.3] text-ink/90">
-          {tagline}
-        </p>
-        <div className="hidden w-40 shrink-0 items-center justify-center pr-4 min-[1800px]:flex">
-          <Stamp className="-rotate-12 opacity-90">Секретно</Stamp>
+        <h1 className="mt-1.5 font-display text-[34px] font-semibold leading-[1.05] tracking-tight text-white">{title}</h1>
+        <Scribble className="mt-0.5 h-3.5 w-full" />
+      </div>
+      <p className="max-w-md border-l-2 border-dashed border-white/20 py-2 pl-6 text-[15px] leading-relaxed text-[#e9ded0]">{tagline}</p>
+      <div className="ml-auto hidden shrink-0 items-center min-[1500px]:flex">
+        {image && (
+          <div className="relative w-36 -rotate-[4deg] bg-[#efe8dc] p-1.5 shadow-[3px_8px_16px_rgba(0,0,0,.6)]">
+            <Pushpin className="-top-3 right-0 z-10 w-8" />
+            <div className="relative aspect-[4/3]">
+              <Image src={image} alt="" fill sizes="144px" className="object-cover" />
+            </div>
+          </div>
+        )}
+        <div className="relative -ml-2 w-[92px] rotate-[7deg] bg-[#efe8dc] p-1.5 shadow-[3px_8px_16px_rgba(0,0,0,.6)]">
+          <div className="relative aspect-[3/4]">
+            <Image src="/assets/fingerprint.webp" alt="" fill sizes="92px" className="object-cover" />
+          </div>
         </div>
       </div>
     </div>
