@@ -4,22 +4,24 @@ import { useMemo } from "react";
 import CodeMirror from "@uiw/react-codemirror";
 import { PostgreSQL, sql } from "@codemirror/lang-sql";
 import { EditorView } from "@codemirror/view";
-import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
+import { HighlightStyle, syntaxHighlighting, syntaxTree } from "@codemirror/language";
+import type { CompletionContext } from "@codemirror/autocomplete";
 import { tags as t } from "@lezer/highlight";
 import type { SchemaTable } from "@lastcase/shared";
 
 const theme = EditorView.theme(
   {
-    "&": { backgroundColor: "transparent", color: "#e6e6e6", height: "100%" },
+    "&": { backgroundColor: "transparent", color: "#ffffff", height: "100%" },
     ".cm-scroller": {
-      fontFamily: "var(--font-jetbrains), ui-monospace, monospace",
+      fontFamily: "var(--font-code), ui-monospace, monospace",
       lineHeight: "1.65",
+      fontWeight: "500",
       // без лигатур: новичок должен видеть >= а не ≥
       fontVariantLigatures: "none",
     },
     ".cm-content": { padding: "12px 0", caretColor: "#ff5a52" },
     ".cm-cursor": { borderLeftColor: "#ff5a52", borderLeftWidth: "2px" },
-    ".cm-gutters": { backgroundColor: "transparent", color: "#5c6370", border: "none", paddingLeft: "10px" },
+    ".cm-gutters": { backgroundColor: "transparent", color: "#8a8f9c", border: "none", paddingLeft: "10px" },
     ".cm-lineNumbers .cm-gutterElement": { padding: "0 14px 0 4px" },
     ".cm-activeLine": { backgroundColor: "rgba(255,255,255,.035)" },
     ".cm-activeLineGutter": { backgroundColor: "transparent", color: "#abb2bf" },
@@ -36,7 +38,7 @@ const theme = EditorView.theme(
       boxShadow: "0 14px 32px rgba(0,0,0,.55)",
     },
     ".cm-tooltip-autocomplete > ul": {
-      fontFamily: "var(--font-jetbrains), monospace",
+      fontFamily: "var(--font-code), monospace",
       fontSize: "12.5px",
       maxHeight: "240px",
     },
@@ -49,16 +51,47 @@ const theme = EditorView.theme(
   { dark: true },
 );
 
-// палитра как на макете: лиловые ключевые слова, голубые идентификаторы, зелёные строки
+// контрастная палитра с макета: яркая маджента, голубые имена, оранжевые числа
 const highlight = HighlightStyle.define([
-  { tag: t.keyword, color: "#c792ea" },
-  { tag: [t.string, t.special(t.string)], color: "#c3e88d" },
-  { tag: [t.number, t.bool, t.null], color: "#f78c6c" },
-  { tag: t.comment, color: "#676e7b", fontStyle: "italic" },
-  { tag: [t.operator, t.punctuation], color: "#89ddff" },
-  { tag: [t.typeName, t.standard(t.name)], color: "#ffcb6b" },
-  { tag: [t.name, t.propertyName, t.special(t.name)], color: "#82aaff" },
+  { tag: t.keyword, color: "#ee7bff" },
+  { tag: [t.string, t.special(t.string)], color: "#a6f06a" },
+  { tag: [t.number, t.bool, t.null], color: "#ff8a1f" },
+  { tag: t.comment, color: "#7b8496", fontStyle: "italic" },
+  { tag: t.operator, color: "#7ff5ee" },
+  { tag: t.punctuation, color: "#ffffff" },
+  { tag: [t.typeName, t.standard(t.name)], color: "#ffd24a" },
+  { tag: [t.name, t.propertyName, t.special(t.name)], color: "#4cc2ff" },
 ]);
+
+/**
+ * Штатное автодополнение предлагает колонки только после «таблица.».
+ * Этот источник показывает их везде; колонки таблиц, уже названных в запросе, — первыми.
+ */
+function columnSource(schema: SchemaTable[]) {
+  return (ctx: CompletionContext) => {
+    const word = ctx.matchBefore(/w*/);
+    if (!word || (word.from === word.to && !ctx.explicit)) return null;
+    if (ctx.state.sliceDoc(word.from - 1, word.from) === ".") return null;
+    if (/String|Comment/.test(syntaxTree(ctx.state).resolveInner(ctx.pos, -1).name)) return null;
+
+    const text = ctx.state.doc.toString().toLowerCase();
+    const found = new Map<string, { tables: string[]; used: boolean }>();
+    for (const tbl of schema) {
+      const used = new RegExp(`\b${tbl.name}\b`).test(text);
+      for (const c of tbl.columns) {
+        const item = found.get(c.name) ?? { tables: [], used: false };
+        item.tables.push(tbl.name);
+        item.used ||= used;
+        found.set(c.name, item);
+      }
+    }
+    return {
+      from: word.from,
+      options: [...found].map(([label, v]) => ({ label, type: "property", detail: v.tables.join(", "), boost: v.used ? 2 : 0 })),
+      validFor: /^w*$/,
+    };
+  };
+}
 
 export function SqlEditor({
   value,
@@ -82,6 +115,7 @@ export function SqlEditor({
     );
     return [
       sql({ dialect: PostgreSQL, schema: cmSchema, upperCaseKeywords: true }),
+      PostgreSQL.language.data.of({ autocomplete: columnSource(schema) }),
       syntaxHighlighting(highlight),
       theme,
       EditorView.lineWrapping,

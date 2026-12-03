@@ -1,12 +1,16 @@
 "use client";
 
-import { ArrowsIn, ArrowsOut, CircleNotch, Lightbulb, Play, TerminalWindow, Trophy } from "@phosphor-icons/react";
+import { ArrowsIn, ArrowsOut, CircleNotch, Lightbulb, Play } from "@phosphor-icons/react";
 import type { SchemaTable } from "@lastcase/shared";
+import { Expandable } from "./expandable";
 import { SqlEditor } from "./sql-editor";
+import { SqlTabBar, type SqlTabs } from "./sql-tabs";
 
 export function SqlCard({
   value,
   onChange,
+  tabs,
+  onTabsChange,
   onRun,
   running,
   schema,
@@ -19,6 +23,8 @@ export function SqlCard({
 }: {
   value: string;
   onChange: (v: string) => void;
+  tabs: SqlTabs;
+  onTabsChange: (t: SqlTabs) => void;
   onRun: () => void;
   running: boolean;
   schema: SchemaTable[];
@@ -30,15 +36,15 @@ export function SqlCard({
   onToggleExpand: () => void;
 }) {
   return (
+    <Expandable expanded={expanded}>
     <section
       className={`flex flex-col overflow-hidden rounded-lg border border-white/[.07] bg-editor shadow-[0_14px_30px_-8px_rgba(0,0,0,.7)] ${
-        expanded ? "fixed inset-6 z-40" : "relative h-[230px]"
+        expanded ? "flex-1" : "relative h-[240px]"
       }`}
     >
-      <header className="flex items-center gap-3 border-b border-white/[.06] bg-editor-head px-4 py-2.5">
-        <TerminalWindow size={24} className="text-white/85" />
-        <h2 className="font-display text-[17px] font-bold text-white">SQL-запрос</h2>
-        <div className="ml-auto flex items-center gap-2">
+      <header className="flex h-[52px] shrink-0 items-center gap-3 bg-editor-head pl-0 pr-3">
+        <SqlTabBar tabs={tabs} onChange={onTabsChange} />
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           <button
             onClick={onRun}
             disabled={running}
@@ -54,7 +60,6 @@ export function SqlCard({
             title={hintsLeft > 0 ? `Осталось подсказок: ${hintsLeft} · −50 очков` : "Подсказок больше нет"}
             className="btn"
           >
-            <Trophy size={16} weight="fill" className="text-[#ffd36b]" />
             Подсказка
           </button>
           <button
@@ -68,7 +73,7 @@ export function SqlCard({
       </header>
 
       <div className="min-h-0 flex-1">
-        <SqlEditor value={value} onChange={onChange} onRun={onRun} schema={schema} fontSize={fontSize} />
+        <SqlEditor key={tabs.active} value={value} onChange={onChange} onRun={onRun} schema={schema} fontSize={fontSize} />
       </div>
 
       {hint && (
@@ -83,5 +88,6 @@ export function SqlCard({
         </div>
       )}
     </section>
+    </Expandable>
   );
 }

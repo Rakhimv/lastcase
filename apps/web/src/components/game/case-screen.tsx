@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState, useTransition } from "react";
-import Image from "next/image";
+import { useCallback, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { CaretRight, CircleNotch, Crosshair } from "@phosphor-icons/react";
 import type { Evidence, PublicCase, QueryResponse } from "@lastcase/shared";
@@ -10,6 +9,7 @@ import { Modal, Toast, type ToastKind } from "@/components/ui";
 import { useLocalState } from "@/lib/use-local-state";
 import { BriefCard } from "./brief-card";
 import { CaseHeader } from "./case-header";
+import { DeskBackground } from "./desk-background";
 import { EvidenceCard } from "./evidence-card";
 import { HypothesesCard, type Hypothesis } from "./hypotheses-card";
 import { InvestigationBoard } from "./investigation-board";
@@ -18,6 +18,7 @@ import { ResultsCard } from "./results-card";
 import { SchemaCard, SchemaModal } from "./schema-card";
 import { Sidebar } from "./sidebar";
 import { SqlCard } from "./sql-card";
+import type { SqlTabs } from "./sql-tabs";
 import { TopBar } from "./top-bar";
 
 type Progress = {
@@ -40,9 +41,19 @@ export function CaseScreen({ data }: { data: PublicCase }) {
   const [favorite, setFavorite] = useLocalState<boolean>(key("fav"), false);
   const [fontSize, setFontSize] = useLocalState<number>("lastcase:editor-font", 15);
 
-  const [sqlText, setSqlText] = useState(`SELECT *
+  // вкладки редактора: несколько запросов рядом, переживают перезагрузку
+  const firstTabs = useMemo<SqlTabs>(
+    () => ({ active: 1, list: [{ id: 1, sql: `SELECT *
 FROM ${data.schema[0]?.name ?? "..."}
-LIMIT 10;`);
+LIMIT 10;` }] }),
+    [data.schema],
+  );
+  const [tabs, setTabs] = useLocalState<SqlTabs>(key("tabs"), firstTabs);
+  const sqlText = tabs.list.find((t) => t.id === tabs.active)?.sql ?? "";
+  const setSqlText = useCallback(
+    (sql: string) => setTabs((t) => ({ ...t, list: t.list.map((x) => (x.id === t.active ? { ...x, sql } : x)) })),
+    [setTabs],
+  );
   const [result, setResult] = useState<QueryResponse | null>(null);
   const [running, startRun] = useTransition();
   const [expanded, setExpanded] = useState<"sql" | "result" | null>(null);
@@ -123,21 +134,15 @@ LIMIT 10;`);
 
   return (
     <div className="relative isolate min-h-screen overflow-x-clip">
-      {/* фон: кабинет детектива */}
-      <div className="fixed inset-0 -z-10">
-        <Image src="/assets/bg-office.webp" alt="" fill priority sizes="100vw" className="scale-105 object-cover blur-[2px] brightness-110" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_60%_35%,rgba(40,24,12,.05),rgba(12,7,3,.6)_80%)]" />
-        <div className="animate-glow absolute right-[8%] top-[18%] h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(255,190,110,.22),transparent_65%)] mix-blend-screen" />
-        <div className="absolute inset-y-0 left-0 w-56 bg-gradient-to-r from-black/75 to-transparent" />
-      </div>
+      <DeskBackground />
 
       <div className="flex min-h-screen">
         <Sidebar onOpenSchema={() => setModal("schema")} onOpenSettings={() => setModal("settings")} />
 
-        <main className="min-w-0 flex-1 px-4 pb-5 pt-4 xl:pl-2">
+        <main className="min-w-0 flex-1 px-4 pb-4 pt-4 xl:pl-2">
           <div className="mx-auto flex max-w-[1500px] flex-col gap-4">
             <div className="flex flex-wrap items-start gap-4 xl:flex-nowrap">
-              <CaseHeader caseNumber={data.caseNumber} title={data.title} tagline={data.tagline} />
+              <CaseHeader caseNumber={data.caseNumber} title={data.title} tagline={data.tagline} image={data.coverImage} />
               <TopBar
                 solved={Math.min(progress.solved, n)}
                 total={n}
@@ -152,7 +157,7 @@ LIMIT 10;`);
               />
             </div>
 
-            <div className="grid items-start gap-4 lg:grid-cols-[290px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)_290px]">
+            <div className="grid items-stretch gap-4 lg:grid-cols-[290px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)_290px]">
               <div className="animate-reveal flex flex-col gap-4">
                 <BriefCard brief={data.brief} goal={data.goal} image={data.coverImage} />
                 <SchemaCard schema={data.schema} onOpenFull={() => setModal("schema")} onInsert={setSqlText} />
@@ -162,6 +167,8 @@ LIMIT 10;`);
                 <SqlCard
                   value={sqlText}
                   onChange={setSqlText}
+                  tabs={tabs}
+                  onTabsChange={setTabs}
                   onRun={run}
                   running={running}
                   schema={data.schema}
