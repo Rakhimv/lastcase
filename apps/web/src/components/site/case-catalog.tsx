@@ -35,8 +35,8 @@ export function CaseCatalog({ cases, soon }: { cases: CaseCard[]; soon: SoonCase
 
   return (
     <>
-      <div className="paper flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
-        <label className="flex min-w-56 flex-1 items-center gap-2.5 rounded-lg border border-paper-line bg-white/45 px-3.5 focus-within:border-red">
+      <div className="panel flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
+        <label className="flex min-w-56 flex-1 items-center gap-2.5 rounded-lg border border-paper-line bg-black/30 px-3.5 focus-within:border-red">
           <MagnifyingGlass size={20} weight="bold" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Поиск по делам…" className="w-full bg-transparent py-2.5 outline-none placeholder:text-ink-soft" />
         </label>
@@ -49,9 +49,9 @@ export function CaseCatalog({ cases, soon }: { cases: CaseCard[]; soon: SoonCase
                 key={l.id}
                 aria-pressed={on}
                 onClick={() => setLevels((s) => (on ? s.filter((x) => x !== l.id) : [...s, l.id]))}
-                className={`flex items-center gap-2 rounded-lg border border-paper-line bg-white/40 px-3 py-2 text-sm hover:bg-white/70 ${on ? "" : "opacity-55"}`}
+                className={`flex items-center gap-2 rounded-lg border border-paper-line bg-white/[.04] px-3 py-2 text-sm hover:bg-white/10 ${on ? "" : "opacity-55"}`}
               >
-                <span className="grid h-5 w-5 place-items-center rounded text-white" style={{ background: on ? l.color : "#b9a98d" }}>
+                <span className="grid h-5 w-5 place-items-center rounded text-white" style={{ background: on ? l.color : "#4a403a" }}>
                   {on && <Check size={13} weight="bold" />}
                 </span>
                 {l.many}
@@ -61,7 +61,7 @@ export function CaseCatalog({ cases, soon }: { cases: CaseCard[]; soon: SoonCase
         </div>
         <label className="flex items-center gap-3 font-bold">
           SQL-темы:
-          <select value={topic} onChange={(e) => setTopic(e.target.value)} className="rounded-lg border border-paper-line bg-[#f3e6cd] px-3 py-2.5 text-sm font-normal text-ink outline-none focus:border-red">
+          <select value={topic} onChange={(e) => setTopic(e.target.value)} className="rounded-lg border border-paper-line bg-[#1c1513] px-3 py-2.5 text-sm font-normal text-ink outline-none focus:border-red">
             <option value="">Все темы</option>
             {topics.map((t) => (
               <option key={t}>{t}</option>
@@ -78,7 +78,7 @@ export function CaseCatalog({ cases, soon }: { cases: CaseCard[]; soon: SoonCase
       </div>
 
       {shown.length === 0 && (
-        <div className="paper animate-reveal mx-auto mt-2 w-fit px-8 py-6 text-center">
+        <div className="panel animate-reveal mx-auto mt-2 w-fit px-8 py-6 text-center">
           <p className="font-bold">Под такие фильтры дел нет.</p>
           <button
             className="btn mt-3"
@@ -120,9 +120,9 @@ function Card({ c }: { c: CaseCard }) {
 
   return (
     <article
-      className="paper group relative flex min-h-[270px] flex-col p-4 transition-transform duration-200 hover:-translate-y-1"
-      // закрытое дело — зеленоватая бумага (красим только фон, не кнопки)
-      style={closed ? { backgroundColor: "#dfe8cf", backgroundBlendMode: "multiply" } : undefined}
+      className="panel animate-rise lift group relative flex min-h-[270px] flex-col p-4"
+      // закрытое дело — зелёная рамка
+      style={closed ? { borderColor: "rgba(46,158,91,.7)" } : undefined}
     >
       <div className="flex gap-4">
         <Photo src={c.coverImage}>
@@ -138,7 +138,7 @@ function Card({ c }: { c: CaseCard }) {
           <div className="flex items-center gap-2 text-sm font-bold">
             <FolderSimple size={22} weight="fill" className="text-red" /> Дело №{c.caseNumber}
           </div>
-          <h2 className="mt-0.5 font-display text-[21px] font-extrabold italic leading-tight">{c.title}</h2>
+          <h2 className="mt-0.5 font-display text-[21px] font-semibold leading-tight">{c.title}</h2>
           <Scribble className="h-2 w-[85%]" />
           <p className="mt-2 line-clamp-4 text-[14px] leading-snug">{c.tagline}</p>
         </div>
@@ -153,7 +153,7 @@ function Card({ c }: { c: CaseCard }) {
                 {solved} / {c.stageCount}
               </b>
             </div>
-            <div className="h-2.5 overflow-hidden rounded-full bg-[#cdbb9c]">
+            <div className="h-2.5 overflow-hidden rounded-full bg-white/10">
               <div className="h-full rounded-full bg-red transition-all duration-500" style={{ width: `${(solved / c.stageCount) * 100}%` }} />
             </div>
           </div>
@@ -173,13 +173,13 @@ function Card({ c }: { c: CaseCard }) {
 
 function SoonCard({ s }: { s: SoonCase }) {
   return (
-    <article className="paper flex min-h-[270px] flex-col p-4 opacity-90 grayscale-[.75]">
+    <article className="panel flex min-h-[270px] flex-col p-4 opacity-90 grayscale-[.75]">
       <div className="flex gap-4">
         <Photo src={s.image} muted>
           <Lock size={46} weight="fill" className="absolute inset-0 m-auto text-[#f4ead8]" />
         </Photo>
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-[21px] font-extrabold italic leading-tight">{s.title}</h2>
+          <h2 className="font-display text-[21px] font-semibold leading-tight">{s.title}</h2>
           <Scribble className="h-2 w-[85%]" />
           <p className="mt-2 text-[14px] leading-snug">{s.tagline}</p>
         </div>

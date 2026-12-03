@@ -11,8 +11,8 @@ const SQL = "SELECT full_name, position\nFROM employees\nWHERE position = 'Ст�
 export function QueryDemo({ slug }: { slug: string }) {
   const [result, setResult] = useState<QueryResponse | null>(null);
   const [running, start] = useTransition();
-  const kw = "text-[#c792ea]";
-  const id = "text-[#82aaff]";
+  const kw = "text-[#ee7bff]";
+  const id = "text-[#4cc2ff]";
 
   return (
     <div className="grid items-center gap-5 md:grid-cols-[1fr_auto_1fr]">
@@ -30,15 +30,15 @@ export function QueryDemo({ slug }: { slug: string }) {
           {"\n"}
           <span className={kw}>FROM</span> <span className={id}>employees</span>
           {"\n"}
-          <span className={kw}>WHERE</span> <span className={id}>position</span> = <span className="text-[#c3e88d]">&apos;Стажёр&apos;</span>
+          <span className={kw}>WHERE</span> <span className={id}>position</span> = <span className="text-[#a6f06a]">&apos;Стажёр&apos;</span>
           {"\n"}
-          <span className={kw}>LIMIT</span> <span className="text-[#f78c6c]">3</span>;
+          <span className={kw}>LIMIT</span> <span className="text-[#ff8a1f]">3</span>;
         </pre>
       </div>
 
       <ArrowRight size={30} weight="bold" className="mx-auto hidden md:block" />
 
-      <div className="min-h-[150px] rounded-lg border border-paper-line bg-white/45 p-3.5" aria-live="polite">
+      <div className="min-h-[150px] rounded-lg border border-paper-line bg-black/30 p-3.5" aria-live="polite">
         {!result && <p className="grid min-h-[120px] place-items-center text-sm text-ink-soft">Нажмите «Выполнить»: запрос уйдёт в базу дела.</p>}
         {result?.error && (
           <p className="animate-reveal flex items-start gap-2 text-sm">
@@ -55,7 +55,7 @@ export function QueryDemo({ slug }: { slug: string }) {
               <thead>
                 <tr>
                   {result.columns.map((c) => (
-                    <th key={c.name} className="border border-paper-line bg-[#e6d8bd] px-3 py-1.5 text-left">{c.name}</th>
+                    <th key={c.name} className="border border-paper-line bg-[#2a211e] px-3 py-1.5 text-left">{c.name}</th>
                   ))}
                 </tr>
               </thead>
