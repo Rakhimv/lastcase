@@ -1,0 +1,224 @@
+{
+  "slug": "last-broadcast",
+  "caseNumber": "4",
+  "title": "Последний эфир",
+  "brief": "В ночь на 14 марта ведущий радио «Волна» Марк Левин не вышел из студии. Слушатели уверяют, что слышали его голос до самой полуночи, но в 00:00 охранник нашёл пустое кресло и ещё тёплый чай. Накануне директор станции угрожал Левину, а запись в эфирную систему загружали с учётки стажёра.",
+  "tagline": "Голос звучал до полуночи. Только в студии уже никого не было.",
+  "goal": "Выясните, кто стоит за исчезновением",
+  "coverImage": "/assets/corridor.webp",
+  "difficulty": 1,
+  "topics": [
+    "SELECT",
+    "WHERE",
+    "LIKE"
+  ],
+  "estimatedMinutes": 10,
+  "schema": [
+    {
+      "name": "staff",
+      "description": "Сотрудники радиостанции",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int"
+        },
+        {
+          "name": "full_name",
+          "type": "text"
+        },
+        {
+          "name": "position",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "airlog",
+      "description": "Что звучало в эфире 13 марта",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int"
+        },
+        {
+          "name": "started_at",
+          "type": "timestamp"
+        },
+        {
+          "name": "title",
+          "type": "text"
+        },
+        {
+          "name": "source",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "door_log",
+      "description": "Кто куда заходил 13 марта",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int"
+        },
+        {
+          "name": "person",
+          "type": "text"
+        },
+        {
+          "name": "door",
+          "type": "text"
+        },
+        {
+          "name": "entered_at",
+          "type": "timestamp"
+        }
+      ]
+    },
+    {
+      "name": "taxi_orders",
+      "description": "Такси за счёт станции",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int"
+        },
+        {
+          "name": "ordered_by",
+          "type": "text"
+        },
+        {
+          "name": "pickup_point",
+          "type": "text"
+        },
+        {
+          "name": "destination",
+          "type": "text"
+        },
+        {
+          "name": "pickup_at",
+          "type": "timestamp"
+        }
+      ]
+    },
+    {
+      "name": "messages",
+      "description": "Рабочий мессенджер",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int"
+        },
+        {
+          "name": "sender",
+          "type": "text"
+        },
+        {
+          "name": "recipient",
+          "type": "text"
+        },
+        {
+          "name": "sent_at",
+          "type": "timestamp"
+        },
+        {
+          "name": "body",
+          "type": "text"
+        }
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "id": 1,
+      "title": "Подмена",
+      "question": "Во сколько в эфире вместо живого голоса включили запись? Введите время, ЧЧ:ММ.",
+      "check": "value",
+      "answer": "23:17",
+      "referenceSql": "SELECT to_char(started_at, 'HH24:MI') FROM airlog WHERE source = 'запись'",
+      "hints": [
+        "Открой таблицу airlog.",
+        "Колонка source показывает, живой эфир это или запись.",
+        "SELECT * FROM airlog WHERE source = 'запись'"
+      ],
+      "evidence": {
+        "title": "Голос из прошлого",
+        "description": "С 23:17 в эфире шла запись. Левина в студии могло не быть уже сорок минут.",
+        "icon": "report"
+      }
+    },
+    {
+      "id": 2,
+      "title": "Чужая учётка",
+      "question": "Стажёр ушёл домой в 19:00, но запись загрузили позже из монтажной. Кто заходил туда после стажёра?",
+      "check": "value",
+      "answer": "Вера Соболь|Соболь",
+      "referenceSql": "SELECT person FROM door_log WHERE door = 'Монтажная' AND entered_at > '2026-03-13 19:00'",
+      "hints": [
+        "Открой таблицу door_log.",
+        "Оставь только дверь 'Монтажная' и посмотри на время.",
+        "SELECT * FROM door_log WHERE door = 'Монтажная'"
+      ],
+      "evidence": {
+        "title": "Монтажная",
+        "description": "21:32: в монтажную вошла продюсер Вера Соболь. Через три минуты с учётки стажёра загрузили запись.",
+        "icon": "door"
+      }
+    },
+    {
+      "id": 3,
+      "title": "Чёрный ход",
+      "question": "Куда уехало такси от чёрного хода?",
+      "check": "value",
+      "answer": "Речной вокзал",
+      "referenceSql": "SELECT destination FROM taxi_orders WHERE pickup_point = 'Чёрный ход'",
+      "hints": [
+        "Открой таблицу taxi_orders.",
+        "Фильтруй по колонке pickup_point.",
+        "SELECT * FROM taxi_orders WHERE pickup_point = 'Чёрный ход'"
+      ],
+      "evidence": {
+        "title": "Ночное такси",
+        "description": "23:20: машина от чёрного хода увезла пассажира к Речному вокзалу. Вера в это время оставалась в здании.",
+        "icon": "people"
+      }
+    },
+    {
+      "id": 4,
+      "title": "Пассажир",
+      "question": "Такси уехало в 23:20. Кому Вера Соболь написала сразу после этого?",
+      "check": "value",
+      "answer": "Марк Левин|Левин",
+      "referenceSql": "SELECT recipient FROM messages WHERE sender = 'Вера Соболь' AND sent_at > '2026-03-13 23:20' AND sent_at < '2026-03-14 00:00'",
+      "hints": [
+        "Открой таблицу messages.",
+        "Оставь сообщения, где sender — 'Вера Соболь', и посмотри на время.",
+        "SELECT * FROM messages WHERE sender = 'Вера Соболь'"
+      ],
+      "evidence": {
+        "title": "Сообщение вслед",
+        "description": "23:24, Левину: «Машина ушла, запись идёт ровно. До полуночи никто не хватится».",
+        "icon": "chat"
+      }
+    },
+    {
+      "id": 5,
+      "title": "Автор плана",
+      "question": "Кто придумал это «похищение»? Найдите самое первое сообщение о нём.",
+      "check": "value",
+      "answer": "Марк Левин|Левин",
+      "referenceSql": "SELECT sender FROM messages WHERE body ILIKE '%похи%' ORDER BY sent_at LIMIT 1",
+      "hints": [
+        "Ищи слово в тексте сообщений.",
+        "body ILIKE '%похи%'",
+        "SELECT * FROM messages WHERE body ILIKE '%похи%' — смотри на самую раннюю дату."
+      ],
+      "evidence": {
+        "title": "Исчезновение по сценарию",
+        "description": "Левин сам всё придумал: пусть решат, что директор с ним расправился, и тогда проверят то, о чём он не успел сказать в эфире.",
+        "icon": "scale"
+      }
+    }
+  ]
+}
