@@ -32,7 +32,6 @@ type Progress = {
 
 const EMPTY: Progress = { solved: 0, evidence: [], hints: {}, wrong: 0, queries: 0 };
 const NO_HYPOTHESES: Hypothesis[] = [];
-const START_SQL = "SELECT full_name, position, hire_date\nFROM employees\nWHERE department_id = 1;";
 
 export function CaseScreen({ data }: { data: PublicCase }) {
   const key = (k: string) => `lastcase:${data.slug}:${k}`;
@@ -41,7 +40,9 @@ export function CaseScreen({ data }: { data: PublicCase }) {
   const [favorite, setFavorite] = useLocalState<boolean>(key("fav"), false);
   const [fontSize, setFontSize] = useLocalState<number>("lastcase:editor-font", 15);
 
-  const [sqlText, setSqlText] = useState(START_SQL);
+  const [sqlText, setSqlText] = useState(`SELECT *
+FROM ${data.schema[0]?.name ?? "..."}
+LIMIT 10;`);
   const [result, setResult] = useState<QueryResponse | null>(null);
   const [running, startRun] = useTransition();
   const [expanded, setExpanded] = useState<"sql" | "result" | null>(null);
@@ -192,7 +193,7 @@ export function CaseScreen({ data }: { data: PublicCase }) {
                   className="btn group !h-[70px] !rounded-xl !font-display !text-[20px] !font-extrabold"
                 >
                   <Crosshair size={32} weight="bold" />
-                  Назвать убийцу
+                  Назвать виновного
                   <CaretRight size={22} weight="bold" className="transition group-hover:translate-x-1" />
                 </button>
               </div>
@@ -290,7 +291,7 @@ function AccuseModal({
   const [shake, setShake] = useState(0);
 
   return (
-    <Modal open={open} onClose={onClose} title="Назвать убийцу">
+    <Modal open={open} onClose={onClose} title="Назвать виновного">
       <p className="text-[15px]">{question}</p>
       <p className="mt-1 text-xs text-ink-soft">Каждое неверное обвинение — минус 100 очков.</p>
       <form

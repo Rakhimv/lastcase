@@ -78,10 +78,10 @@ export function ProgressCard({
         ) : isFinal ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="text-[14px]">
-              <span className="font-bold">Финал.</span> Улики собраны — пора назвать убийцу.
+              <span className="font-bold">Финал.</span> Улики собраны — пора назвать виновного.
             </div>
             <button onClick={onAccuse} className="btn">
-              Назвать убийцу <ArrowRight size={14} weight="bold" />
+              Назвать виновного <ArrowRight size={14} weight="bold" />
             </button>
           </div>
         ) : (

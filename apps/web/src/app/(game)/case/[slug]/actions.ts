@@ -2,7 +2,7 @@
 
 import { isCorrectAnswer, type Evidence, type QueryResponse } from "@lastcase/shared";
 import { cookies } from "next/headers";
-import { getMockCase } from "@/lib/mock-cases";
+import { getCase } from "@/lib/cases";
 import { runOnRunner } from "@/lib/runner-client";
 
 // TODO: ответы и подсказки переедут в мета-API, контракт оставить тем же
@@ -36,12 +36,12 @@ async function playerId(): Promise<string> {
 export type AnswerResult = { correct: true; evidence: Evidence } | { correct: false };
 
 export async function checkAnswer(slug: string, stageId: number, answer: string): Promise<AnswerResult> {
-  const stage = getMockCase(slug)?.stages.find((s) => s.id === stageId);
+  const stage = getCase(slug)?.stages.find((s) => s.id === stageId);
   if (!stage || !isCorrectAnswer(stage, answer.slice(0, 200))) return { correct: false };
   return { correct: true, evidence: stage.evidence };
 }
 
 export async function getHint(slug: string, stageId: number, level: number): Promise<string | null> {
-  const stage = getMockCase(slug)?.stages.find((s) => s.id === stageId);
+  const stage = getCase(slug)?.stages.find((s) => s.id === stageId);
   return stage?.hints[level] ?? null;
 }

@@ -9,8 +9,8 @@ apps/web/          Next.js 16 (App Router) — сайт и мета-API
 services/runner/   исполнитель SQL игрока (Fastify + libpg-query + pg)
 packages/shared/   общие типы и контракт API (@lastcase/shared)
 db/cases/init/     init-скрипт БД кейсов (роль player)
-cases/<slug>/      кейсы: seed.sql или schema.sql + story.sql
-docs/design/       макет и исходники логотипа
+cases/<slug>/      кейсы: case.json (сюжет, этапы, ответы) + seed.sql (данные)
+docs/design/       макеты и исходники логотипа
 ```
 
 ## Быстрый старт (только фронт, без Docker)

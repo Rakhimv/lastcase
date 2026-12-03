@@ -6,6 +6,7 @@ const montserrat = Montserrat({
   variable: "--font-montserrat",
   subsets: ["latin", "cyrillic"],
   weight: ["600", "700", "800", "900"],
+  style: ["normal", "italic"],
 });
 
 const roboto = Roboto({
