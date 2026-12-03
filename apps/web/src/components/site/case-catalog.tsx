@@ -119,7 +119,11 @@ function Card({ c }: { c: CaseCard }) {
   const level = LEVELS.find((l) => l.id === levelOf(c.difficulty))!;
 
   return (
-    <article className={`paper group relative flex min-h-[270px] flex-col p-4 transition-transform duration-200 hover:-translate-y-1 ${closed ? "hue-rotate-[18deg]" : ""}`}>
+    <article
+      className="paper group relative flex min-h-[270px] flex-col p-4 transition-transform duration-200 hover:-translate-y-1"
+      // закрытое дело — зеленоватая бумага (красим только фон, не кнопки)
+      style={closed ? { backgroundColor: "#dfe8cf", backgroundBlendMode: "multiply" } : undefined}
+    >
       <div className="flex gap-4">
         <Photo src={c.coverImage}>
           {closed && (
