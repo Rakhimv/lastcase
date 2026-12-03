@@ -1,28 +1,24 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono, Montserrat, Neucha, Roboto } from "next/font/google";
+import { IBM_Plex_Mono, Marck_Script, Golos_Text } from "next/font/google";
 import "./globals.css";
 
-const montserrat = Montserrat({
-  variable: "--font-montserrat",
+// один гротеск для заголовков и текста: хорошая кириллица, без засечек
+const sans = Golos_Text({
+  variable: "--font-sans-ui",
+  // тяжелее 700 не грузим: font-extrabold и font-black не должны выглядеть жирными кляксами
+  weight: ["400", "500", "600", "700"],
   subsets: ["latin", "cyrillic"],
-  weight: ["600", "700", "800", "900"],
-  style: ["normal", "italic"],
 });
 
-const roboto = Roboto({
-  variable: "--font-roboto",
+const code = IBM_Plex_Mono({
+  variable: "--font-code",
   subsets: ["latin", "cyrillic"],
   weight: ["400", "500", "700"],
 });
 
-const jetbrains = JetBrains_Mono({
-  variable: "--font-jetbrains",
-  subsets: ["latin", "cyrillic"],
-});
-
-// ровный рукописный — для записок и тизера
-const hand = Neucha({
-  variable: "--font-neucha",
+// рукописный — для записок
+const note = Marck_Script({
+  variable: "--font-note",
   subsets: ["latin", "cyrillic"],
   weight: "400",
 });
@@ -36,7 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="ru"
-      className={`${montserrat.variable} ${roboto.variable} ${jetbrains.variable} ${hand.variable} h-full antialiased`}
+      className={`${sans.variable} ${code.variable} ${note.variable} h-full antialiased`}
     >
       <body className="min-h-full">{children}</body>
     </html>
