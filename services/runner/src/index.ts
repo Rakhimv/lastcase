@@ -1,8 +1,12 @@
 import Fastify from 'fastify'
 import pg from 'pg'
+import rateLimit from '@fastify/rate-limit'
+import type { QueryError, QueryRequest, QueryResponse } from '@lastcase/shared'
 import { checkStatement } from './checkStatement.js'
 import { executeQuery } from './executeQuery.js'
-import rateLimit from '@fastify/rate-limit'
+
+const PORT = Number(process.env.RUNNER_PORT ?? 4001)
+const HOST = process.env.RUNNER_HOST ?? '127.0.0.1'
 
 const app = Fastify({ logger: true })
 
@@ -10,14 +14,17 @@ await app.register(rateLimit, {
   global: false,
   max: 1,
   timeWindow: 1000,
-  keyGenerator: (request) => request.ip,
+  // запросы идут через сервер Next — у всех игроков один IP, поэтому ключ — id игрока
+  keyGenerator: (request) => String(request.headers['x-player-id'] ?? request.ip),
 })
 
 const checkQueryRate = app.createRateLimit()
 
+// подключение — из PGHOST/PGPORT/PGDATABASE/PGPASSWORD, пользователь всегда player
 const pool = new pg.Pool({
   user: 'player',
   connectionTimeoutMillis: 3000,
+  max: Number(process.env.RUNNER_POOL_SIZE ?? 10),
 })
 
 app.addHook('onClose', async () => {
@@ -28,12 +35,19 @@ app.get('/health', async () => {
   return { status: 'ok' }
 })
 
-type QueryBody = {
-  caseSlug: string
-  sql: string
+function result(started: number, error: QueryError | null, data?: Omit<QueryResponse, 'durationMs' | 'error'>): QueryResponse {
+  return {
+    columns: [],
+    rows: [],
+    rowCount: 0,
+    truncated: false,
+    ...data,
+    durationMs: Math.round(performance.now() - started),
+    error,
+  }
 }
 
-app.post<{ Body: QueryBody }>('/query', {
+app.post<{ Body: QueryRequest; Reply: QueryResponse }>('/query', {
   onRequest: async (request, reply) => {
     const limit = await checkQueryRate(request)
 
@@ -41,14 +55,7 @@ app.post<{ Body: QueryBody }>('/query', {
       return reply
         .code(429)
         .header('Retry-After', '1')
-        .send({
-          columns: [],
-          rows: [],
-          rowCount: 0,
-          truncated: false,
-          durationMs: 0,
-          error: 'Слишком частые запросы. Повторите через секунду.',
-        })
+        .send(result(performance.now(), { code: 'RATE_LIMIT', message: 'Слишком частые запросы. Повторите через секунду.' }))
     }
   },
 
@@ -63,7 +70,7 @@ app.post<{ Body: QueryBody }>('/query', {
           maxLength: 58,
           pattern: '^[a-z0-9]+(?:[-_][a-z0-9]+)*$',
         },
-        sql: { type: 'string', minLength: 1 },
+        sql: { type: 'string', minLength: 1, maxLength: 10_000 },
       },
     },
   },
@@ -73,59 +80,40 @@ app.post<{ Body: QueryBody }>('/query', {
 
   request.log.info({ caseSlug, sqlLength: sql.length }, 'Query received')
 
-  function durationMs() {
-    return Math.round(performance.now() - started)
-  }
+  const checked = await checkStatement(sql, caseSlug)
 
-  function errorResult(message: string) {
-    return {
-      columns: [],
-      rows: [],
-      rowCount: 0,
-      truncated: false,
-      durationMs: durationMs(),
-      error: message,
-    }
-  }
-
-  const validationError = await checkStatement(sql, caseSlug)
-
-  if (validationError) {
-    return reply.code(400).send(errorResult(validationError))
+  if (!checked.ok) {
+    return reply.code(400).send(result(started, { code: 'FORBIDDEN', message: checked.error }))
   }
 
   try {
-    const result = await executeQuery(pool, caseSlug, sql)
+    const data = await executeQuery(pool, caseSlug, checked.sql)
 
-    if (result === null) {
-      return reply.code(404).send(errorResult('Дело не найдено'))
+    if (data === null) {
+      return reply.code(404).send(result(started, { code: 'NOT_FOUND', message: 'Дело не найдено' }))
     }
 
-    return reply.send({
-      ...result,
-      durationMs: durationMs(),
-      error: null,
-    })
+    return reply.send(result(started, null, data))
   } catch (error) {
     if (error instanceof pg.DatabaseError) {
+      const position = error.position ? Number(error.position) : undefined
+
       if (error.code === '57014') {
-        return reply.code(408).send(errorResult('Запрос превысил лимит времени'))
+        return reply.code(408).send(result(started, { code: 'TIMEOUT', message: 'Запрос превысил лимит времени (3 с)' }))
       }
 
-      if (error.code?.startsWith('22') || error.code?.startsWith('42')) {
-        return reply.code(400).send(errorResult(error.message))
+      // 22 — ошибки данных, 42 — синтаксис/имена, 0A — не поддерживается, 25 — запись в read-only
+      if (/^(22|42|0A|25)/.test(error.code ?? '')) {
+        return reply.code(400).send(result(started, { code: error.code!, message: error.message, position }))
       }
     }
 
     request.log.error({ err: error }, 'Database query failed')
-    return reply.code(503).send(errorResult('Не удалось выполнить запрос к базе'))
+    return reply.code(503).send(result(started, { code: 'UNAVAILABLE', message: 'Не удалось выполнить запрос к базе' }))
   }
 })
 
-const result = await pool.query(
-  'SELECT current_database() AS database, current_user AS username'
-)
+const who = await pool.query('SELECT current_database() AS database, current_user AS username')
+app.log.info(who.rows[0], 'Connected to PostgreSQL')
 
-app.log.info(result.rows[0], 'Connected to PostgreSQL')
-
-await app.listen({ host: '127.0.0.1', port: 3001 })
+await app.listen({ host: HOST, port: PORT })

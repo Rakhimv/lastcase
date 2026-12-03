@@ -1,2 +1,9 @@
 packages:
-  - "services/*"
+  - apps/*
+  - services/*
+  - packages/*
+  - tools/*
+
+ignoredBuiltDependencies:
+  - sharp
+  - unrs-resolver

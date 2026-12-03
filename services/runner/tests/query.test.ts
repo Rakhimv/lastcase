@@ -1,7 +1,7 @@
 import { setTimeout as delay } from 'node:timers/promises'
 import { beforeEach, describe, expect, it } from 'vitest'
 
-const url = 'http://127.0.0.1:3001/query'
+const url = `http://127.0.0.1:${process.env.RUNNER_PORT ?? 4001}/query`
 
 async function postQuery(sql: string) {
   const response = await fetch(url, {
@@ -31,7 +31,10 @@ describe('POST /query', () => {
 
     expect(result.status).toBe(200)
     expect(result.body).toMatchObject({
-      columns: ['description', 'name'],
+      columns: [
+        { name: 'description', type: 'text' },
+        { name: 'name', type: 'text' },
+      ],
       rows: [['Brass key', 'Konstantin']],
       rowCount: 1,
       truncated: false,
@@ -52,7 +55,7 @@ describe('POST /query', () => {
     expect(result.body).toMatchObject({
       rows: [],
       rowCount: 0,
-      error: expect.any(String),
+      error: { code: expect.any(String), message: expect.any(String) },
     })
   })
 
@@ -65,7 +68,7 @@ describe('POST /query', () => {
 
     expect(result.status).toBe(200)
     expect(result.body).toMatchObject({
-      columns: ['n'],
+      columns: [{ name: 'n', type: 'int4' }],
       rowCount: 500,
       truncated,
       error: null,
@@ -80,7 +83,7 @@ describe('POST /query', () => {
     expect(result.body).toMatchObject({
       rows: [],
       rowCount: 0,
-      error: expect.stringContaining('missing_column'),
+      error: { code: '42703', message: expect.stringContaining('missing_column') },
     })
     expect(result.body).not.toHaveProperty('stack')
   })
@@ -93,7 +96,7 @@ describe('POST /query', () => {
     expect(second.status).toBe(429)
     expect(second.body).toMatchObject({
       rows: [],
-      error: expect.any(String),
+      error: { code: 'RATE_LIMIT', message: expect.any(String) },
     })
 
     await delay(1100)

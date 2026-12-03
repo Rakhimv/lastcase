@@ -1,0 +1,273 @@
+{
+  "slug": "pier-17",
+  "caseNumber": "3",
+  "title": "Пирс 17",
+  "brief": "В ночь на 9 апреля с семнадцатого пирса исчез груз электроники на два миллиона долларов. Пломбы на контейнерах целы, документы сходятся, охрана ничего не видела. В базе порта есть весы, перемещения кранов, бригады и банковские переводы.",
+  "tagline": "Груз пропал, документы в порядке. Переводы говорят больше, чем люди.",
+  "goal": "Назовите заказчика",
+  "coverImage": "/assets/pier.webp",
+  "difficulty": 4,
+  "topics": [
+    "JOIN",
+    "CTE",
+    "WINDOW",
+    "RECURSIVE",
+    "DATES"
+  ],
+  "estimatedMinutes": 45,
+  "schema": [
+    {
+      "name": "containers",
+      "description": "Контейнеры и владельцы груза",
+      "columns": [
+        {
+          "name": "code",
+          "type": "text"
+        },
+        {
+          "name": "owner_company_id",
+          "type": "int",
+          "references": "companies.id"
+        },
+        {
+          "name": "cargo",
+          "type": "text"
+        },
+        {
+          "name": "declared_value",
+          "type": "numeric"
+        }
+      ]
+    },
+    {
+      "name": "weighings",
+      "description": "Взвешивания контейнеров",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int"
+        },
+        {
+          "name": "container_code",
+          "type": "text",
+          "references": "containers.code"
+        },
+        {
+          "name": "weight_kg",
+          "type": "int"
+        },
+        {
+          "name": "weighed_at",
+          "type": "timestamp"
+        }
+      ]
+    },
+    {
+      "name": "crane_moves",
+      "description": "Перемещения контейнеров кранами",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int"
+        },
+        {
+          "name": "container_code",
+          "type": "text",
+          "references": "containers.code"
+        },
+        {
+          "name": "operator_id",
+          "type": "int",
+          "references": "workers.id"
+        },
+        {
+          "name": "to_slot",
+          "type": "text"
+        },
+        {
+          "name": "moved_at",
+          "type": "timestamp"
+        }
+      ]
+    },
+    {
+      "name": "workers",
+      "description": "Работники бригад и их начальники",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int"
+        },
+        {
+          "name": "full_name",
+          "type": "text"
+        },
+        {
+          "name": "position",
+          "type": "text"
+        },
+        {
+          "name": "boss_id",
+          "type": "int",
+          "references": "workers.id"
+        }
+      ]
+    },
+    {
+      "name": "accounts",
+      "description": "Банковские счета",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int"
+        },
+        {
+          "name": "owner_name",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "transfers",
+      "description": "Переводы между счетами",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int"
+        },
+        {
+          "name": "from_account",
+          "type": "int",
+          "references": "accounts.id"
+        },
+        {
+          "name": "to_account",
+          "type": "int",
+          "references": "accounts.id"
+        },
+        {
+          "name": "amount",
+          "type": "numeric"
+        },
+        {
+          "name": "sent_at",
+          "type": "timestamp"
+        }
+      ]
+    },
+    {
+      "name": "companies",
+      "description": "Реестр компаний",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "director",
+          "type": "text"
+        },
+        {
+          "name": "registered_at",
+          "type": "date"
+        }
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "id": 1,
+      "title": "Весы",
+      "question": "Какой контейнер сильнее всего потерял в весе между двумя соседними взвешиваниями? Введите код.",
+      "check": "value",
+      "answer": "TRLU-4471908|TRLU4471908|4471908",
+      "referenceSql": "WITH steps AS (\n  SELECT container_code, weighed_at, lag(weighed_at) OVER w AS prev_at,\n         weight_kg - lag(weight_kg) OVER w AS diff\n  FROM weighings WINDOW w AS (PARTITION BY container_code ORDER BY weighed_at)\n)\nSELECT container_code FROM steps WHERE diff IS NOT NULL ORDER BY diff LIMIT 1",
+      "hints": [
+        "У каждого контейнера несколько взвешиваний. Сравнивай каждое с предыдущим.",
+        "Предыдущее значение даёт lag(weight_kg) OVER (PARTITION BY container_code ORDER BY weighed_at).",
+        "Посчитай разницу в CTE, затем отсортируй по ней. Обычный разброс — десятки килограммов."
+      ],
+      "evidence": {
+        "title": "Протокол весов",
+        "description": "TRLU-4471908: 8 апреля 24 195 кг, утром 9 апреля уже 17 660 кг. Пломба цела.",
+        "icon": "scale"
+      }
+    },
+    {
+      "id": 2,
+      "title": "Кран",
+      "question": "Кто двигал этот контейнер между этими двумя взвешиваниями?",
+      "check": "value",
+      "answer": "Семён Гуляев|Гуляев",
+      "referenceSql": "WITH steps AS (\n  SELECT container_code, weighed_at, lag(weighed_at) OVER w AS prev_at,\n         weight_kg - lag(weight_kg) OVER w AS diff\n  FROM weighings WINDOW w AS (PARTITION BY container_code ORDER BY weighed_at)\n), loss AS (SELECT * FROM steps WHERE diff IS NOT NULL ORDER BY diff LIMIT 1)\nSELECT w.full_name FROM loss l\nJOIN crane_moves m ON m.container_code = l.container_code AND m.moved_at BETWEEN l.prev_at AND l.weighed_at\nJOIN workers w ON w.id = m.operator_id",
+      "hints": [
+        "Перемещения — в crane_moves, имена — в workers.",
+        "Нужно время взвешиваний до и после потери: 8 апреля вечером и 9 апреля утром.",
+        "moved_at BETWEEN '2026-04-08 18:20' AND '2026-04-09 07:05' и соединение по operator_id."
+      ],
+      "evidence": {
+        "title": "Ночное перемещение",
+        "description": "02:14, 9 апреля: Семён Гуляев увёл контейнер на площадку F-40, куда не смотрит ни одна камера.",
+        "icon": "crane"
+      }
+    },
+    {
+      "id": 3,
+      "title": "Бригада",
+      "question": "Гуляев действовал не сам. Кто стоит на самом верху его цепочки начальников?",
+      "check": "value",
+      "answer": "Роман Тихий|Тихий",
+      "referenceSql": "WITH RECURSIVE up AS (\n  SELECT id, full_name, boss_id FROM workers WHERE full_name = 'Семён Гуляев'\n  UNION ALL\n  SELECT w.id, w.full_name, w.boss_id FROM workers w JOIN up ON w.id = up.boss_id\n)\nSELECT full_name FROM up WHERE boss_id IS NULL",
+      "hints": [
+        "У каждого работника есть boss_id, а у главы бригады он пустой.",
+        "Подниматься по цепочке удобно через WITH RECURSIVE.",
+        "Начни с Гуляева, затем присоединяй workers по w.id = up.boss_id, пока boss_id не станет NULL."
+      ],
+      "evidence": {
+        "title": "Цепочка подчинения",
+        "description": "Гуляев подчиняется бригадиру, а тот — Роману Тихому, главе бригады.",
+        "icon": "people"
+      }
+    },
+    {
+      "id": 4,
+      "title": "Деньги",
+      "question": "12 апреля Тихий получил крупнейший за день перевод. Деньги прошли через несколько счетов. Чей счёт был первым?",
+      "check": "value",
+      "answer": "ООО Балтрейд|Балтрейд",
+      "referenceSql": "WITH RECURSIVE chain AS (\n  (SELECT t.* FROM transfers t JOIN accounts a ON a.id = t.to_account\n   WHERE a.owner_name = 'Роман Тихий' AND t.sent_at >= '2026-04-12' AND t.sent_at < '2026-04-13'\n   ORDER BY t.amount DESC LIMIT 1)\n  UNION ALL\n  SELECT t.* FROM transfers t JOIN chain c ON t.to_account = c.from_account AND t.sent_at < c.sent_at\n)\nSELECT a.owner_name FROM chain c JOIN accounts a ON a.id = c.from_account\nWHERE NOT EXISTS (SELECT 1 FROM transfers t WHERE t.to_account = c.from_account)",
+      "hints": [
+        "Найди счёт Тихого в accounts и самый большой входящий перевод за 12 апреля.",
+        "Иди назад: кто перевёл деньги отправителю, потом отправителю отправителя. Это снова WITH RECURSIVE.",
+        "Соединяй по t.to_account = c.from_account и t.sent_at < c.sent_at. Первый счёт — тот, куда никто не переводил."
+      ],
+      "evidence": {
+        "title": "След переводов",
+        "description": "ООО «Балтрейд», три подставных счёта, Роман Тихий. Каждый посредник оставил себе 2%.",
+        "icon": "money"
+      }
+    },
+    {
+      "id": 5,
+      "title": "Заказчик",
+      "question": "Кто заказал кражу?",
+      "check": "value",
+      "answer": "Вера Ланская|Ланская",
+      "referenceSql": "WITH RECURSIVE chain AS (\n  (SELECT t.* FROM transfers t JOIN accounts a ON a.id = t.to_account\n   WHERE a.owner_name = 'Роман Тихий' AND t.sent_at >= '2026-04-12' AND t.sent_at < '2026-04-13'\n   ORDER BY t.amount DESC LIMIT 1)\n  UNION ALL\n  SELECT t.* FROM transfers t JOIN chain c ON t.to_account = c.from_account AND t.sent_at < c.sent_at\n)\nSELECT DISTINCT payer.director FROM chain c\nJOIN accounts a ON a.id = c.from_account\nJOIN companies payer ON payer.name = a.owner_name\nJOIN companies owner ON owner.director = payer.director AND owner.id <> payer.id\nJOIN containers k ON k.owner_company_id = owner.id AND k.code = 'TRLU-4471908'",
+      "hints": [
+        "Кто руководит компанией, заплатившей за кражу? Реестр — в companies.",
+        "А теперь узнай, кому принадлежал украденный груз: containers.owner_company_id.",
+        "Сравни директоров двух компаний. Совпадение не случайно."
+      ],
+      "evidence": {
+        "title": "Отчёт о деле",
+        "description": "Вера Ланская украла груз у собственной компании «Норд-Фрахт», чтобы получить страховку и продать его второй раз.",
+        "icon": "report"
+      }
+    }
+  ]
+}
