@@ -43,11 +43,11 @@ export function TopBar({
         <ProfileChip onReset={onReset} />
       </div>
 
-      <div className="paper flex h-[64px] w-full items-center gap-5 px-5">
+      <div className="panel flex h-[64px] w-full items-center gap-5 px-5">
         <div className="flex-1">
           <div className="text-[13px] font-medium text-ink-soft">Прогресс дела:</div>
           <div className="mt-1.5 flex items-center gap-3">
-            <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-[#d8cbb2]">
+            <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/10">
               <div className="h-full rounded-full bg-gradient-to-r from-red to-[#ff6a55] transition-all duration-700" style={{ width: `${pct}%` }} />
             </div>
             <span className="font-display text-[15px] font-extrabold tabular-nums">

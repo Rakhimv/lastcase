@@ -140,7 +140,7 @@ export function InvestigationBoard({
             ? from
               ? "Теперь кликни вторую карточку"
               : "Кликни карточку, от которой тянуть нитку"
-            : "Перетаскивай карточки · двойной клик по нитке — убрать"}
+            : null}
         </span>
         <div className="ml-auto flex items-center gap-2">
           <button

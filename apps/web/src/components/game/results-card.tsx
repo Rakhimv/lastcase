@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowsIn, ArrowsOut, CheckCircle, DownloadSimple, MagnifyingGlass, WarningOctagon } from "@phosphor-icons/react";
+import { ArrowsIn, ArrowsOut, CheckCircle, DownloadSimple, WarningOctagon } from "@phosphor-icons/react";
 import type { QueryResponse } from "@lastcase/shared";
+import { Expandable } from "./expandable";
 
 export function rowsWord(n: number) {
   const m10 = n % 10;
@@ -35,7 +36,8 @@ export function ResultsCard({
   const ok = result && !result.error;
 
   return (
-    <section className={`paper flex min-h-0 flex-col ${expanded ? "fixed inset-6 z-40" : "relative"}`}>
+    <Expandable expanded={expanded} className="flex-1">
+    <section className="panel relative flex min-h-0 flex-1 flex-col">
       <header className="flex items-center gap-2.5 px-4 pb-2 pt-3">
         {result?.error ? (
           <WarningOctagon size={24} weight="fill" className="text-red" />
@@ -56,9 +58,11 @@ export function ResultsCard({
           <button
             disabled={!ok}
             onClick={() => result && downloadCsv(result)}
-            className="btn btn-sm"
+            className="btn-icon !h-8 !w-8"
+            title="Скачать CSV"
+            aria-label="Скачать CSV"
           >
-            <DownloadSimple size={16} weight="bold" /> Скачать
+            <DownloadSimple size={16} weight="bold" />
           </button>
           <button
             onClick={onToggleExpand}
@@ -70,20 +74,7 @@ export function ResultsCard({
         </div>
       </header>
 
-      <div className={`paper-scroll mx-3 mb-3 overflow-auto rounded border border-paper-line bg-white/35 ${expanded ? "flex-1" : "max-h-[420px]"}`}>
-        {!result && (
-          <div className="px-4 py-5 text-center text-sm text-ink-soft">
-            <div>
-              <MagnifyingGlass size={24} className="mx-auto mb-1 opacity-50" />
-              Выполни запрос — здесь появятся строки из базы.
-              <div className="mt-1 text-xs">
-                <kbd className="rounded border border-paper-line bg-white/60 px-1.5 font-mono">Ctrl</kbd> +{" "}
-                <kbd className="rounded border border-paper-line bg-white/60 px-1.5 font-mono">Enter</kbd>
-              </div>
-            </div>
-          </div>
-        )}
-
+      <div className={`paper-scroll mx-3 mb-3 overflow-auto rounded border border-paper-line bg-black/25 ${expanded ? "flex-1" : "min-h-[120px] flex-1 basis-0"}`}>
         {result?.error && (
           <div className="animate-reveal p-4 text-sm">
             <div className="font-mono text-xs text-red">{result.error.code}</div>
@@ -98,7 +89,7 @@ export function ResultsCard({
                 {result.columns.map((c) => (
                   <th
                     key={c.name}
-                    className="sticky top-0 border-b border-r border-paper-line bg-[#e6d8bd] px-3 py-2 text-left font-bold last:border-r-0"
+                    className="sticky top-0 border-b border-r border-paper-line bg-[#2a211e] px-3 py-2 text-left font-bold last:border-r-0"
                   >
                     {c.name}
                   </th>
@@ -107,7 +98,7 @@ export function ResultsCard({
             </thead>
             <tbody>
               {result.rows.map((row, i) => (
-                <tr key={i} className="transition-colors hover:bg-red/[.06]">
+                <tr key={i} className="transition-colors hover:bg-red/10">
                   {row.map((cell, j) => (
                     <td key={j} className="whitespace-nowrap border-b border-r border-paper-line/70 px-3 py-[7px] last:border-r-0">
                       {cell === null ? <span className="italic text-ink-soft">NULL</span> : String(cell)}
@@ -127,5 +118,6 @@ export function ResultsCard({
         )}
       </div>
     </section>
+    </Expandable>
   );
 }

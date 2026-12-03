@@ -16,7 +16,7 @@ export function PaperCard({
   bodyClass?: string;
 }) {
   return (
-    <section className={`paper relative flex min-h-0 flex-col ${className}`}>
+    <section className={`panel relative flex min-h-0 flex-col ${className}`}>
       <header className="flex items-center justify-between gap-3 px-4 pb-2.5 pt-3.5">
         <h2 className="flex items-center gap-2.5 whitespace-nowrap font-display text-[17px] font-extrabold tracking-tight">
           {icon}

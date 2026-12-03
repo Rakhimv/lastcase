@@ -24,7 +24,7 @@ export function HypothesisForm({ onSave, onCancel }: { onSave: (h: Omit<Hypothes
         if (!title.trim()) return;
         onSave({ title: title.trim(), text: text.trim() });
       }}
-      className="animate-pop relative rounded-[2px] bg-[#f3dc8a] px-3 pb-2.5 pt-2 shadow-[3px_6px_12px_rgba(0,0,0,.25)] [background-image:repeating-linear-gradient(transparent,transparent_23px,rgba(120,80,30,.22)_24px)]"
+      className="on-paper animate-pop relative rounded-[2px] bg-[#f3dc8a] px-3 pb-2.5 pt-2 shadow-[3px_6px_12px_rgba(0,0,0,.25)] [background-image:repeating-linear-gradient(transparent,transparent_23px,rgba(120,80,30,.22)_24px)]"
     >
       <input
         autoFocus
@@ -70,6 +70,7 @@ export function HypothesesCard({
       // eslint-disable-next-line @next/next/no-img-element
       icon={<img src="/assets/bulb.webp" alt="" width={26} height={26} className="h-[26px] w-[26px]" />}
       title="Мои гипотезы"
+      className="flex-1"
       bodyClass="px-3 pb-3 paper-scroll max-h-[340px] overflow-auto"
       action={
         <div className="flex gap-1.5">
@@ -112,7 +113,7 @@ export function HypothesesCard({
           {items.map((h) => (
             <li
               key={h.id}
-              className="animate-reveal group relative rounded-[2px] bg-[#f3dc8a] px-3 pb-2 pt-1.5 shadow-[2px_4px_8px_rgba(0,0,0,.22)]"
+              className="on-paper animate-reveal group relative rounded-[2px] bg-[#f3dc8a] px-3 pb-2 pt-1.5 shadow-[2px_4px_8px_rgba(0,0,0,.22)]"
               style={{ rotate: `${tiltOf(h.id, 1.5)}deg` }}
             >
               <div className="pr-5 font-hand text-[19px] leading-6">{h.title}</div>

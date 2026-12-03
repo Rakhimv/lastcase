@@ -46,8 +46,8 @@ export function EvidenceCard({ stages, found }: { stages: PublicCaseStage[]; fou
                   onClick={() => setOpen(i)}
                   className={`group flex w-full items-center gap-3 rounded-md p-2 text-left transition ${
                     latest
-                      ? "border-2 border-red bg-[#fffaf1] shadow-[0_4px_12px_rgba(224,49,43,.18)]"
-                      : "border border-paper-line bg-white/45 hover:bg-white/70"
+                      ? "border-2 border-red bg-red/10 shadow-[0_4px_12px_rgba(224,49,43,.18)]"
+                      : "border border-paper-line bg-white/[.04] hover:bg-white/[.08]"
                   }`}
                 >
                   <Thumb e={e} size={latest ? 72 : 44} />
@@ -63,8 +63,8 @@ export function EvidenceCard({ stages, found }: { stages: PublicCaseStage[]; fou
             );
           }
           return (
-            <li key={s.id} className="flex items-center gap-3 rounded-md bg-[#8a6c45]/[.12] px-3 py-2.5 text-[13.5px]">
-              <Lock size={22} weight="fill" className="shrink-0 text-[#3d3026]" />
+            <li key={s.id} className="flex items-center gap-3 rounded-md bg-white/[.05] px-3 py-2.5 text-[13.5px]">
+              <Lock size={22} weight="fill" className="shrink-0 text-ink-soft" />
               <span className="text-ink/80">{s.title}</span>
             </li>
           );

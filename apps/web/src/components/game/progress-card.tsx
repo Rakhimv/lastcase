@@ -48,7 +48,7 @@ export function ProgressCard({
               {i > 0 && (
                 <span
                   className={`absolute right-1/2 top-[15px] h-[3px] w-full ${
-                    i <= solved ? "bg-red" : "border-t-[3px] border-dotted border-[#c2b498] bg-transparent"
+                    i <= solved ? "bg-red" : "border-t-[3px] border-dotted border-white/20 bg-transparent"
                   }`}
                 />
               )}
@@ -57,8 +57,8 @@ export function ProgressCard({
                   isDone
                     ? "bg-red text-white shadow-[0_2px_6px_rgba(224,49,43,.5)]"
                     : isCur
-                      ? "bg-[#fbf6ec] text-red ring-[3px] ring-red"
-                      : "bg-[#d9ccb4] text-ink"
+                      ? "bg-[#1c1513] text-white ring-[3px] ring-red"
+                      : "border border-white/30 bg-[#1c1513] text-ink"
                 }`}
               >
                 {isDone ? <Check size={16} weight="bold" /> : i + 1}
@@ -96,7 +96,7 @@ export function ProgressCard({
                   value={value}
                   onChange={(e) => setValue(e.target.value)}
                   placeholder="Ваш ответ"
-                  className="w-48 rounded-md border border-paper-line bg-white/60 px-3 py-1.5 text-[14px] outline-none transition focus:border-red focus:bg-white/80"
+                  className="w-48 rounded-md border border-paper-line bg-black/30 px-3 py-1.5 text-[14px] outline-none transition focus:border-red focus:bg-black/50"
                 />
                 <button
                   disabled={busy || !value.trim()}

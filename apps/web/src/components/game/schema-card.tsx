@@ -23,12 +23,13 @@ export function SchemaCard({
   onOpenFull: () => void;
   onInsert: (sql: string) => void;
 }) {
-  const [open, setOpen] = useState<string | null>(schema[0]?.name ?? null);
+  const [open, setOpen] = useState<string | null>(null);
 
   return (
     <PaperCard
       icon={<Database size={24} weight="fill" />}
       title="Схема базы"
+      className="flex-1"
       bodyClass="px-3 pb-3"
       action={
         <button
@@ -43,13 +44,13 @@ export function SchemaCard({
         {schema.map((t) => {
           const isOpen = open === t.name;
           return (
-            <li key={t.name} className={`overflow-hidden rounded-md border transition ${isOpen ? "border-paper-line bg-white/45" : "border-transparent"}`}>
+            <li key={t.name} className={`overflow-hidden rounded-md border transition ${isOpen ? "border-paper-line bg-white/[.04]" : "border-transparent"}`}>
               <button
                 onClick={() => setOpen(isOpen ? null : t.name)}
                 onDoubleClick={() => onInsert(`SELECT *\nFROM ${t.name}\nLIMIT 20;`)}
                 title="Двойной клик — вставить в запрос"
                 className={`flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-[13.5px] transition ${
-                  isOpen ? "font-bold text-red" : "hover:bg-black/5"
+                  isOpen ? "font-bold text-red" : "hover:bg-white/5"
                 }`}
               >
                 <Table size={16} className="shrink-0" />
@@ -68,7 +69,7 @@ export function SchemaCard({
                           <KeyIcon c={c} size={12} />
                         </span>
                         <span className="min-w-0 flex-1 truncate">{c.name}</span>
-                        <span className="text-[11px] uppercase text-[#9a4a1c]">{c.type}</span>
+                        <span className="text-[11px] uppercase text-(--code-type)">{c.type}</span>
                       </li>
                     ))}
                   </ul>
@@ -91,7 +92,7 @@ export function SchemaCard({
 
 export function SchemaModal({ open, onClose, schema }: { open: boolean; onClose: () => void; schema: SchemaTable[] }) {
   const [view, setView] = useState<"table" | "graph">("table");
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set(schema.slice(0, 1).map((t) => t.name)));
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
 
   const toggle = (name: string) =>
     setExpanded((s) => {
@@ -163,7 +164,7 @@ export function SchemaModal({ open, onClose, schema }: { open: boolean; onClose:
                       {t.columns.map((c) => (
                         <tr key={c.name} className="border-t border-paper-line/70 bg-white/45">
                           <td className="px-4 py-2.5">{c.name}</td>
-                          <td className="px-4 py-2.5 font-mono text-[12.5px] uppercase text-[#9a4a1c]">{c.type}</td>
+                          <td className="px-4 py-2.5 font-mono text-[12.5px] uppercase text-(--code-type)">{c.type}</td>
                           <td className="px-4 py-2.5">
                             <span className="flex items-center gap-2 text-[12px] text-ink-soft">
                               <KeyIcon c={c} size={15} />
