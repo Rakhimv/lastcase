@@ -2,25 +2,14 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import {
-  CaretRight,
-  ChatCircleText,
-  ClipboardText,
-  CurrencyRub,
-  DoorOpen,
-  IdentificationBadge,
-  Lock,
-  PuzzlePiece,
-  type Icon,
-} from "@phosphor-icons/react";
+import { CaretRight, Lock, PuzzlePiece } from "@phosphor-icons/react";
 import type { Evidence, PublicCaseStage } from "@lastcase/shared";
 import { Modal } from "@/components/ui";
+import { EVIDENCE_ICONS } from "./evidence-icon";
 import { PaperCard } from "./paper-card";
 
-const ICONS: Icon[] = [IdentificationBadge, DoorOpen, ChatCircleText, CurrencyRub, ClipboardText];
-
-function Thumb({ e, i, size }: { e: Evidence; i: number; size: number }) {
-  const Ico = ICONS[i % ICONS.length];
+function Thumb({ e, size }: { e: Evidence; size: number }) {
+  const Ico = EVIDENCE_ICONS[e.icon ?? "report"];
   return e.image ? (
     <span className="relative shrink-0 overflow-hidden rounded bg-black/20 shadow-inner" style={{ width: size, height: size }}>
       <Image src={e.image} alt="" fill sizes={`${size}px`} className="object-cover" />
@@ -61,7 +50,7 @@ export function EvidenceCard({ stages, found }: { stages: PublicCaseStage[]; fou
                       : "border border-paper-line bg-white/45 hover:bg-white/70"
                   }`}
                 >
-                  <Thumb e={e} i={i} size={latest ? 72 : 44} />
+                  <Thumb e={e} size={latest ? 72 : 44} />
                   <span className="min-w-0 flex-1">
                     <span className="block font-display text-[14px] font-extrabold leading-tight">{e.title}</span>
                     <span className={`mt-0.5 block text-[12px] leading-snug text-ink-soft ${latest ? "" : "line-clamp-1"}`}>
@@ -85,7 +74,7 @@ export function EvidenceCard({ stages, found }: { stages: PublicCaseStage[]; fou
       <Modal open={!!opened} onClose={() => setOpen(null)} title={opened?.title}>
         {opened && open !== null && (
           <div className="flex gap-4">
-            <Thumb e={opened} i={open} size={120} />
+            <Thumb e={opened} size={120} />
             <div>
               <div className="text-xs font-bold uppercase tracking-wider text-red">Улика №{open + 1}</div>
               <p className="mt-1 text-[15px] leading-relaxed">{opened.description}</p>

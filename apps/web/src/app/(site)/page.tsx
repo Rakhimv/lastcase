@@ -4,7 +4,7 @@ import { ArrowRight, CaretRight, Code, Crosshair, Database, Feather, FolderSimpl
 import { Paperclip, Pushpin, Scribble } from "@/components/decor";
 import { QueryDemo } from "@/components/site/query-demo";
 import { TornTitle } from "@/components/site/torn-title";
-import { getCases } from "@/lib/cases";
+import { getCase, getCases } from "@/lib/cases";
 import { SOON_CASES } from "@/lib/soon-cases";
 
 const STEPS = [
@@ -21,7 +21,9 @@ const AUTHOR = [
 
 export default function Home() {
   const cases = getCases();
-  const start = cases[0] ? `/case/${cases[0].slug}` : "/cases";
+  // новичка ведём в самое лёгкое дело
+  const easiest = [...cases].sort((a, b) => a.difficulty - b.difficulty)[0];
+  const start = easiest ? `/case/${easiest.slug}` : "/cases";
   const cards = [
     ...cases.map((c) => ({ title: c.title, label: `Дело №${c.caseNumber}`, text: c.tagline, image: c.coverImage, href: `/case/${c.slug}` as string | null })),
     ...SOON_CASES.map((s) => ({ title: s.title, label: "Скоро", text: s.tagline, image: s.image as string | undefined, href: null })),
@@ -94,11 +96,11 @@ export default function Home() {
       </section>
 
       {/* живой пример */}
-      {cases[0] && (
+      {getCase("last-commit") && (
         <section className="mt-14">
           <TornTitle className="relative z-10">Пример расследования</TornTitle>
           <div className="paper -mt-5 px-7 pb-7 pt-12">
-            <QueryDemo slug={cases[0].slug} />
+            <QueryDemo slug="last-commit" />
           </div>
         </section>
       )}

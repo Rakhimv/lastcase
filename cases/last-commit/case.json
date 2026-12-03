@@ -198,7 +198,8 @@
       "evidence": {
         "title": "Пропуск сотрудника",
         "description": "Карта Артёма: последний проход — Переговорная Б, 21:37.",
-        "image": "/assets/badge.webp"
+        "image": "/assets/badge.webp",
+        "icon": "badge"
       }
     },
     {
@@ -207,7 +208,7 @@
       "question": "Кто ещё заходил в Переговорную Б вечером 14 марта после 21:00?",
       "check": "value",
       "answer": "Игорь Лебедев|лебедев",
-      "referenceSql": "SELECT e.full_name FROM access_logs a JOIN employees e ON e.id = a.employee_id WHERE a.room = 'Переговорная Б' AND a.logged_at >= '2026-03-14 21:00'",
+      "referenceSql": "SELECT DISTINCT e.full_name FROM access_logs a JOIN employees e ON e.id = a.employee_id WHERE a.room = 'Переговорная Б' AND a.logged_at >= '2026-03-14 21:00' AND e.full_name <> 'Артём Кузнецов'",
       "hints": [
         "Снова access_logs, но фильтр теперь по комнате.",
         "Добавь условие по времени: logged_at >= '2026-03-14 21:00'.",
@@ -215,7 +216,8 @@
       ],
       "evidence": {
         "title": "Логи входов",
-        "description": "Карта Игоря Лебедева открыла Переговорную Б в 21:41 — через 4 минуты после Артёма."
+        "description": "Карта Игоря Лебедева открыла Переговорную Б в 21:41 — через 4 минуты после Артёма.",
+        "icon": "door"
       }
     },
     {
@@ -224,7 +226,7 @@
       "question": "Во сколько Артём написал Лебедеву о том, что знает про слив кода?",
       "check": "value",
       "answer": "20:52|20:52:31",
-      "referenceSql": "SELECT sent_at, body FROM messages WHERE sender_id = 7 AND receiver_id = 12",
+      "referenceSql": "SELECT to_char(m.sent_at, 'HH24:MI') FROM messages m JOIN employees s ON s.id = m.sender_id JOIN employees r ON r.id = m.receiver_id WHERE s.full_name = 'Артём Кузнецов' AND r.full_name = 'Игорь Лебедев' AND m.body ILIKE '%слива%'",
       "hints": [
         "Сообщения лежат в messages, отправитель — sender_id.",
         "Узнай id Артёма и Лебедева в employees.",
@@ -232,7 +234,8 @@
       ],
       "evidence": {
         "title": "Переписка в мессенджере",
-        "description": "20:52 — «Я знаю, кто сливает наш код „Вектору“. Обсудим в 21:30 в Переговорной Б»."
+        "description": "20:52 — «Я знаю, кто сливает наш код „Вектору“. Обсудим в 21:30 в Переговорной Б».",
+        "icon": "chat"
       }
     },
     {
@@ -241,7 +244,7 @@
       "question": "От какой компании Лебедев получил подозрительный перевод?",
       "check": "value",
       "answer": "ООО Вектор|вектор|ооо «вектор»",
-      "referenceSql": "SELECT sender, amount FROM payments WHERE employee_id = 12 AND sender <> 'ООО «НоваТех»'",
+      "referenceSql": "SELECT p.sender FROM payments p JOIN employees e ON e.id = p.employee_id WHERE e.full_name = 'Игорь Лебедев' AND p.sender <> 'ООО «НоваТех»'",
       "hints": [
         "Смотри таблицу payments.",
         "Зарплату платит ООО «НоваТех» — отфильтруй всех остальных отправителей.",
@@ -249,7 +252,8 @@
       ],
       "evidence": {
         "title": "Финансовые операции",
-        "description": "2 марта Лебедев получил 500 000 ₽ от ООО «Вектор» — прямого конкурента."
+        "description": "2 марта Лебедев получил 500 000 ₽ от ООО «Вектор» — прямого конкурента.",
+        "icon": "money"
       }
     },
     {
@@ -258,7 +262,7 @@
       "question": "Кто убил Артёма Кузнецова?",
       "check": "value",
       "answer": "Игорь Лебедев|лебедев",
-      "referenceSql": "-- вывод из всех улик",
+      "referenceSql": "SELECT DISTINCT e.full_name FROM employees e JOIN access_logs a ON a.employee_id = e.id AND a.room = 'Переговорная Б' AND a.logged_at >= '2026-03-14 21:00' JOIN payments p ON p.employee_id = e.id AND p.sender = 'ООО «Вектор»'",
       "hints": [
         "Кто был в комнате вместе с жертвой?",
         "У кого был мотив скрыть утечку?",
@@ -266,7 +270,8 @@
       ],
       "evidence": {
         "title": "Отчёт о деле",
-        "description": "Лебедев продавал код «Вектору». Артём узнал — и не дожил до утра."
+        "description": "Лебедев продавал код «Вектору». Артём узнал — и не дожил до утра.",
+        "icon": "report"
       }
     }
   ]

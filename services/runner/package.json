@@ -7,6 +7,7 @@
     "dev": "node --env-file=.env --watch --import tsx src/index.ts",
     "start": "node --env-file=.env --import tsx src/index.ts",
     "cases:load": "node --env-file=.env --import tsx scripts/load-cases.ts",
+    "cases:validate": "node --env-file=.env --import tsx scripts/validate-cases.ts",
     "test": "vitest run src",
     "test:api": "vitest run tests/query.test.ts",
     "typecheck": "tsc --noEmit"

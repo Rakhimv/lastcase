@@ -24,12 +24,16 @@ export type SqlTopic =
 /** value — ответ вводится строкой; resultset — сравнивается результат запроса игрока */
 export type StageCheck = "value" | "resultset";
 
+/** Иконка улики, если нет картинки */
+export type EvidenceIcon = "badge" | "door" | "chat" | "money" | "report" | "scale" | "crane" | "people";
+
 /** Улика, которую игрок получает за решённый этап */
 export interface Evidence {
   title: string;
   description: string;
   /** Картинка улики (URL), необязательно */
   image?: string;
+  icon?: EvidenceIcon;
 }
 
 export interface SchemaColumn {

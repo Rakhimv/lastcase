@@ -53,6 +53,7 @@ pnpm dev                             # сайт на :3000
 pnpm typecheck && pnpm lint
 pnpm --filter runner test          # юнит-тесты проверки SQL
 pnpm --filter runner test:api      # API-тесты (нужен запущенный runner + БД)
+pnpm --filter runner cases:validate  # эталонные запросы всех кейсов дают верный ответ
 ```
 
 ## Правила

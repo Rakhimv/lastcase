@@ -2,24 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import {
-  ChatCircleText,
-  ClipboardText,
-  CurrencyRub,
-  DoorOpen,
-  IdentificationBadge,
-  LinkSimple,
-  Plus,
-  Trash,
-  X,
-  type Icon,
-} from "@phosphor-icons/react";
+import { LinkSimple, Plus, Trash, X } from "@phosphor-icons/react";
 import type { Evidence } from "@lastcase/shared";
 import { Pushpin } from "@/components/decor";
 import { useLocalState } from "@/lib/use-local-state";
+import { EVIDENCE_ICONS } from "./evidence-icon";
 import { HypothesisForm, tiltOf, type Hypothesis } from "./hypotheses-card";
 
-const ICONS: Icon[] = [IdentificationBadge, DoorOpen, ChatCircleText, CurrencyRub, ClipboardText];
 const CARD_W = 190;
 /** Точка булавки относительно левого верхнего угла карточки */
 const PIN = { x: CARD_W / 2, y: 4 };
@@ -269,7 +258,7 @@ export function InvestigationBoard({
 }
 
 function EvidencePolaroid({ e, n }: { e: Evidence; n: number }) {
-  const Ico = ICONS[n % ICONS.length];
+  const Ico = EVIDENCE_ICONS[e.icon ?? "report"];
   return (
     <div className="bg-[#f7f2e6] p-2 pb-3">
       <div className="relative grid aspect-[4/3] place-items-center overflow-hidden bg-[#2b2017] text-[#f0e2c6]">

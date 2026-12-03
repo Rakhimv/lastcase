@@ -1,0 +1,234 @@
+{
+  "slug": "hotel-mercer",
+  "caseNumber": "2",
+  "title": "Ночь в отеле «Мерсер»",
+  "brief": "Вечером 20 февраля в отеле «Мерсер» из номера 1208 пропало колье «Северная звезда», которое принадлежит актрисе Эльзе Вернер. Камеры на этаже не работали с 22:00 до 23:30. Зато есть рапорты, журнал ключ-карт, список карт и гостей.",
+  "tagline": "Камеры молчали полтора часа. Ключ-карты всё это время записывали.",
+  "goal": "Назовите вора",
+  "coverImage": "/assets/hotel.webp",
+  "difficulty": 1,
+  "topics": [
+    "SELECT",
+    "WHERE",
+    "ORDER BY",
+    "LIKE"
+  ],
+  "estimatedMinutes": 15,
+  "schema": [
+    {
+      "name": "security_reports",
+      "description": "Рапорты охраны и персонала",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int"
+        },
+        {
+          "name": "author",
+          "type": "text"
+        },
+        {
+          "name": "reported_at",
+          "type": "timestamp"
+        },
+        {
+          "name": "body",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "keycard_log",
+      "description": "Каждое открытие двери ключ-картой",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int"
+        },
+        {
+          "name": "card_no",
+          "type": "text",
+          "references": "keycards.card_no"
+        },
+        {
+          "name": "room",
+          "type": "text"
+        },
+        {
+          "name": "opened_at",
+          "type": "timestamp"
+        }
+      ]
+    },
+    {
+      "name": "keycards",
+      "description": "Выданные ключ-карты",
+      "columns": [
+        {
+          "name": "card_no",
+          "type": "text"
+        },
+        {
+          "name": "issued_to",
+          "type": "text"
+        },
+        {
+          "name": "holder_type",
+          "type": "text"
+        },
+        {
+          "name": "issued_at",
+          "type": "timestamp"
+        },
+        {
+          "name": "status",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "guests",
+      "description": "Гости отеля",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int"
+        },
+        {
+          "name": "full_name",
+          "type": "text"
+        },
+        {
+          "name": "room",
+          "type": "text"
+        },
+        {
+          "name": "check_in",
+          "type": "date"
+        },
+        {
+          "name": "check_out",
+          "type": "date"
+        },
+        {
+          "name": "city",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "staff",
+      "description": "Персонал",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int"
+        },
+        {
+          "name": "full_name",
+          "type": "text"
+        },
+        {
+          "name": "position",
+          "type": "text"
+        },
+        {
+          "name": "shift",
+          "type": "text"
+        }
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "id": 1,
+      "title": "Тревога",
+      "question": "Кто первым написал рапорт о пропаже колье?",
+      "check": "value",
+      "answer": "Мария Орлова|Орлова",
+      "referenceSql": "SELECT author FROM security_reports WHERE body ILIKE '%колье%' ORDER BY reported_at LIMIT 1",
+      "hints": [
+        "Рапорты лежат в security_reports, текст — в колонке body.",
+        "Ищи по слову: body ILIKE '%колье%'.",
+        "Рапортов несколько. Отсортируй по reported_at и возьми самый ранний."
+      ],
+      "evidence": {
+        "title": "Рапорт горничной",
+        "description": "Мария Орлова, 23:41: футляр в номере 1208 открыт и пуст, замок цел.",
+        "icon": "report"
+      }
+    },
+    {
+      "id": 2,
+      "title": "Ключ-карта",
+      "question": "Какой картой открыли номер 1208, пока не работали камеры (20 февраля, с 22:00 до 23:30)? Введите номер карты.",
+      "check": "value",
+      "answer": "M-0417|М-0417|0417",
+      "referenceSql": "SELECT card_no FROM keycard_log WHERE room = '1208' AND opened_at BETWEEN '2026-02-20 22:00' AND '2026-02-20 23:30'",
+      "hints": [
+        "Двери записаны в keycard_log.",
+        "Нужны два условия: комната и время. Номер комнаты — текст, пиши его в кавычках.",
+        "opened_at BETWEEN '2026-02-20 22:00' AND '2026-02-20 23:30'"
+      ],
+      "evidence": {
+        "title": "Журнал дверей",
+        "description": "22:56: дверь 1208 открыта картой M-0417. Других входов за эти полтора часа нет.",
+        "icon": "door"
+      }
+    },
+    {
+      "id": 3,
+      "title": "Владелец карты",
+      "question": "На кого записана эта карта?",
+      "check": "value",
+      "answer": "Павел Рощин|Рощин",
+      "referenceSql": "SELECT issued_to FROM keycards WHERE card_no = 'M-0417'",
+      "hints": [
+        "Список карт — таблица keycards.",
+        "Отфильтруй по card_no.",
+        "Обрати внимание и на колонку status."
+      ],
+      "evidence": {
+        "title": "Утерянная карта",
+        "description": "Карта бармена Павла Рощина потеряна ещё 19 февраля, но её не заблокировали.",
+        "icon": "badge"
+      }
+    },
+    {
+      "id": 4,
+      "title": "Вторая дверь",
+      "question": "Карту Рощина кто-то нашёл. Какой ещё номер открыли ею 20 февраля?",
+      "check": "value",
+      "answer": "1410",
+      "referenceSql": "SELECT room FROM keycard_log WHERE card_no = 'M-0417' AND opened_at >= '2026-02-20' AND opened_at < '2026-02-21' AND room <> '1208'",
+      "hints": [
+        "Вернись в keycard_log и посмотри все записи этой карты.",
+        "Раньше картой пользовался сам Рощин, поэтому оставь только 20 февраля.",
+        "Исключи 1208: room <> '1208'."
+      ],
+      "evidence": {
+        "title": "Дверь 1410",
+        "description": "23:18: через 22 минуты после кражи та же карта открыла номер 1410.",
+        "icon": "door"
+      }
+    },
+    {
+      "id": 5,
+      "title": "Вор",
+      "question": "Кто украл колье?",
+      "check": "value",
+      "answer": "Леонид Краевский|Краевский",
+      "referenceSql": "SELECT full_name FROM guests WHERE room = '1410' AND check_in <= '2026-02-20' AND check_out > '2026-02-20'",
+      "hints": [
+        "Кто жил в номере 1410?",
+        "Гостей в этом номере было несколько. Нужен тот, кто жил там 20 февраля.",
+        "check_in <= '2026-02-20' AND check_out > '2026-02-20'"
+      ],
+      "evidence": {
+        "title": "Отчёт о деле",
+        "description": "Ювелир Леонид Краевский подобрал карту в баре. Колье нашли в его номере за решёткой вентиляции.",
+        "icon": "report"
+      }
+    }
+  ]
+}
