@@ -10,7 +10,16 @@ const nextConfig: NextConfig = {
   // кейсы лежат вне apps/web — кладём их в серверную сборку
   outputFileTracingRoot: path.join(import.meta.dirname, "../.."),
   outputFileTracingIncludes: { "/**": ["../../cases/**/*"] },
-  images: { qualities: [75, 90] },
+  images: { qualities: [75, 90], minimumCacheTTL: 60 * 60 * 24 * 30 },
+  // картинки из public/assets меняются редко — пусть браузер не перезапрашивает их на каждом заходе
+  async headers() {
+    return [
+      {
+        source: "/assets/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }],
+      },
+    ];
+  },
   // PGlite (dev-песочница) тянет WASM — не бандлим
   serverExternalPackages: ["@electric-sql/pglite"],
   turbopack: {

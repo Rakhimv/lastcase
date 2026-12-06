@@ -1,11 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { ArrowRight, CaretDown, Copy, Database, Graph, Key, LinkSimple, Table, Rows } from "@phosphor-icons/react";
 import type { SchemaTable } from "@lastcase/shared";
 import { Modal } from "@/components/ui";
 import { PaperCard } from "./paper-card";
-import { SchemaGraph } from "./schema-graph";
+// граф (xyflow) нужен только в модалке — грузим по требованию
+const SchemaGraph = dynamic(() => import("./schema-graph").then((m) => m.SchemaGraph), {
+  ssr: false,
+  loading: () => <div className="grid h-full place-items-center text-ink-soft">Загружаю схему…</div>,
+});
 
 /** Иконка ключа для колонки: PK — золотой ключ, FK — красная ссылка */
 function KeyIcon({ c, size = 13 }: { c: SchemaTable["columns"][number]; size?: number }) {

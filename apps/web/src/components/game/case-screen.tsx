@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { CaretRight, CircleNotch, Crosshair } from "@phosphor-icons/react";
 import type { Evidence, PublicCase, QueryResponse } from "@lastcase/shared";
 import { checkAnswer, getHint, runQuery } from "@/app/(game)/case/[slug]/actions";
@@ -12,7 +13,11 @@ import { CaseHeader } from "./case-header";
 import { DeskBackground } from "./desk-background";
 import { EvidenceCard } from "./evidence-card";
 import { HypothesesCard, type Hypothesis } from "./hypotheses-card";
-import { InvestigationBoard } from "./investigation-board";
+// доска открывается по кнопке — отдельный чанк, не тормозит открытие дела
+const InvestigationBoard = dynamic(() => import("./investigation-board").then((m) => m.InvestigationBoard), {
+  ssr: false,
+  loading: () => <div className="fixed inset-0 z-40 bg-black/60" />,
+});
 import { ProgressCard } from "./progress-card";
 import { ResultsCard } from "./results-card";
 import { SchemaCard, SchemaModal } from "./schema-card";
