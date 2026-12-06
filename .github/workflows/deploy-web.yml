@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Сборка образа
-        run: docker build -f apps/web/Dockerfile -t lastcase-web:latest .
+        run: docker build -f apps/web/Dockerfile --build-arg DEPLOY_ID=${{ github.sha }} -t lastcase-web:latest .
       - name: Отправка на сервер
         env:
           KEY: ${{ secrets.DEPLOY_SSH_KEY }}

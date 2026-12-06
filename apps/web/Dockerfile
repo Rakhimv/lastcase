@@ -10,7 +10,9 @@ RUN pnpm install --frozen-lockfile --filter web...
 COPY packages/shared packages/shared
 COPY cases cases
 COPY apps/web apps/web
-ENV NEXT_TELEMETRY_DISABLED=1
+# метка сборки: открытая старая вкладка после деплоя перезагрузится, а не упадёт с ошибкой
+ARG DEPLOY_ID=""
+ENV NEXT_TELEMETRY_DISABLED=1 NEXT_DEPLOYMENT_ID=$DEPLOY_ID
 RUN pnpm --filter web build
 
 FROM node:24-alpine
