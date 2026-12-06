@@ -256,7 +256,7 @@ LIMIT 10;` }] }),
             ["Запросов", progress.queries],
             ["Подсказок", hintsUsed],
           ].map(([k, v]) => (
-            <div key={k} className="rounded-md bg-white/50 py-3">
+            <div key={k} className="rounded-md bg-white/[.05] py-3">
               <div className="font-display text-2xl font-black">{v}</div>
               <div className="text-xs text-ink-soft">{k}</div>
             </div>
@@ -332,7 +332,7 @@ function AccuseModal({
           value={value}
           onChange={(e) => setValue(e.target.value)}
           placeholder="Имя и фамилия"
-          className="flex-1 rounded-md border border-paper-line bg-white/65 px-3 py-2 outline-none focus:border-red"
+          className="flex-1 rounded-md border border-paper-line bg-black/30 px-3 py-2 outline-none focus:border-red"
         />
         <button disabled={busy} className="btn">
           {busy && <CircleNotch size={16} className="animate-spin" />}

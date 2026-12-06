@@ -25,11 +25,12 @@ export function Modal({
 
   if (!open) return null;
   return (
-    <div className="animate-fade fixed inset-0 z-50 grid place-items-center bg-black/65 p-4 backdrop-blur-[2px]" onMouseDown={onClose}>
+    <div className="animate-fade fixed inset-0 z-50 grid grid-cols-[minmax(0,1fr)] place-items-center overflow-y-auto bg-black/70 p-3 backdrop-blur-[2px] sm:p-4" onMouseDown={onClose}>
       <div
         role="dialog"
         aria-modal
-        className={`paper animate-pop relative w-full ${width} p-6`}
+        // окно не шире экрана: на телефоне содержимое прокручивается внутри
+        className={`panel animate-pop relative w-full min-w-0 ${width} max-h-[calc(100dvh-1.5rem)] overflow-y-auto p-4 sm:p-6`}
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-start justify-between gap-4">
@@ -52,7 +53,7 @@ export function Toast({ toast }: { toast: { id: number; text: string; kind: Toas
     toast.kind === "success" ? "border-green" : toast.kind === "error" ? "border-red" : "border-gold";
   return (
     <div className="pointer-events-none fixed left-1/2 top-5 z-[60] -translate-x-1/2">
-      <div key={toast.id} className={`paper animate-pop border-l-4 ${color} px-5 py-3 text-sm font-medium`}>
+      <div key={toast.id} className={`panel animate-pop border-l-4 ${color} px-5 py-3 text-sm font-medium`}>
         {toast.text}
       </div>
     </div>

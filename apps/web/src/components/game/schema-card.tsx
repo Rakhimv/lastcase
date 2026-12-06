@@ -124,9 +124,9 @@ export function SchemaModal({ open, onClose, schema }: { open: boolean; onClose:
       onClose={onClose}
       width="max-w-6xl"
       title={
-        <span className="flex items-center gap-4">
+        <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
           Схема базы данных
-          <span className="flex rounded-lg border border-paper-line bg-white/40 p-0.5 font-sans">
+          <span className="flex rounded-lg border border-paper-line bg-white/[.05] p-0.5 font-sans">
             {tab("table", "Таблицы", Rows)}
             {tab("graph", "Граф", Graph)}
           </span>
@@ -138,21 +138,21 @@ export function SchemaModal({ open, onClose, schema }: { open: boolean; onClose:
           {schema.map((t) => {
             const isOpen = expanded.has(t.name);
             return (
-              <div key={t.name} className="overflow-hidden rounded-lg border border-paper-line bg-white/35">
-                <div className="flex items-center gap-2.5 bg-[#e9d3a8]/70 px-4 py-2.5">
+              <div key={t.name} className="overflow-hidden rounded-lg border border-paper-line bg-white/[.03]">
+                <div className="flex items-center gap-2.5 bg-white/[.05] px-3 py-2.5 sm:px-4">
                   <Table size={18} />
-                  <button onClick={() => toggle(t.name)} className="flex-1 text-left font-mono text-[15px] font-bold">
+                  <button onClick={() => toggle(t.name)} className="min-w-0 flex-1 text-left font-mono text-[15px] font-bold">
                     {t.name}
-                    <span className="ml-3 font-sans text-[12px] font-normal text-ink-soft">{t.description}</span>
+                    <span className="block font-sans text-[12px] font-normal text-ink-soft sm:ml-3 sm:inline">{t.description}</span>
                   </button>
                   <button
                     onClick={() => navigator.clipboard.writeText(t.name)}
-                    className="rounded p-1 text-ink-soft hover:bg-black/5 hover:text-ink"
+                    className="rounded p-1 text-ink-soft hover:bg-white/10 hover:text-ink"
                     title="Скопировать имя таблицы"
                   >
                     <Copy size={16} />
                   </button>
-                  <button onClick={() => toggle(t.name)} className="rounded p-1 text-ink-soft hover:bg-black/5" aria-label="Развернуть">
+                  <button onClick={() => toggle(t.name)} className="rounded p-1 text-ink-soft hover:bg-white/10" aria-label="Развернуть">
                     <CaretDown size={16} weight="bold" className={`transition ${isOpen ? "rotate-180" : ""}`} />
                   </button>
                 </div>
@@ -167,7 +167,7 @@ export function SchemaModal({ open, onClose, schema }: { open: boolean; onClose:
                     </thead>
                     <tbody>
                       {t.columns.map((c) => (
-                        <tr key={c.name} className="border-t border-paper-line/70 bg-white/45">
+                        <tr key={c.name} className="border-t border-paper-line/70 bg-white/[.02]">
                           <td className="px-4 py-2.5">{c.name}</td>
                           <td className="px-4 py-2.5 font-mono text-[12.5px] uppercase text-(--code-type)">{c.type}</td>
                           <td className="px-4 py-2.5">
