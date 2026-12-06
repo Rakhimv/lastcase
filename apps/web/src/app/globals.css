@@ -330,56 +330,54 @@ input[type="checkbox"] {
 .splash-out .splash-ring { opacity: 1; }
 .splash-out .splash-stage { transition: scale 0.95s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.4s; scale: 0.92; opacity: 0; }
 
-.splash-stage { display: flex; flex-direction: column; align-items: center; gap: 22px; }
-.splash-logo { position: relative; width: min(340px, 70vw); }
-.splash-logo img {
-  display: block;
-  width: 100%;
-  height: auto;
-  /* проявляется сверху вниз ровно за линией скана */
-  clip-path: inset(0 0 100% 0);
-  animation: scan-reveal 0.75s cubic-bezier(0.65, 0, 0.35, 1) 0.25s forwards;
-}
-@keyframes scan-reveal { to { clip-path: inset(0 0 0 0); } }
-/* линия сканера: тонкая, шире логотипа, гаснет к краям */
-.splash-scan {
-  position: absolute;
-  left: -18%;
-  right: -18%;
-  top: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #e0312b 18%, #ff6a5c 50%, #e0312b 82%, transparent);
-  box-shadow: 0 0 14px 1px rgba(224, 49, 43, 0.8);
-  opacity: 0;
-  animation: scan-line 0.75s cubic-bezier(0.65, 0, 0.35, 1) 0.25s forwards, scan-fade 0.35s ease 1s forwards;
-}
-@keyframes scan-line {
-  0% { top: 0; opacity: 1; }
-  100% { top: 100%; opacity: 1; }
-}
-@keyframes scan-fade { to { opacity: 0; } }
-.splash-caption {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+/* консоль запроса */
+.splash-stage {
   font-family: var(--font-code), monospace;
-  font-size: 11px;
-  letter-spacing: 0.32em;
-  text-transform: uppercase;
-  color: rgba(244, 234, 216, 0.5);
-  clip-path: inset(0 100% 0 0);
-  animation: caption-reveal 0.5s cubic-bezier(0.76, 0, 0.24, 1) 0.95s forwards;
+  font-size: clamp(17px, 2.2vw, 26px);
+  line-height: 1.65;
+  color: #fff;
+  min-width: 15em;
 }
-@keyframes caption-reveal { to { clip-path: inset(0 0 0 0); } }
-/* «запись идёт» */
-.splash-caption b { width: 6px; height: 6px; border-radius: 50%; background: #e0312b; box-shadow: 0 0 8px #e0312b; animation: rec 1s steps(1) infinite; }
-@keyframes rec { 50% { opacity: 0.2; } }
+/* строка печатается посимвольно: ширина растёт шагами по 1ch */
+.q-line {
+  width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  animation: q-type calc(var(--n) * 14ms + 120ms) steps(var(--n), end) var(--d) forwards;
+}
+@keyframes q-type { to { width: calc(var(--n) * 1ch + 2px); } }
+.q-line:last-of-type { overflow: visible; }
+.q-dim { color: rgba(244, 234, 216, 0.38); }
+.q-kw { color: #ee7bff; }
+.q-id { color: #4cc2ff; }
+.q-op { color: #7ff5ee; }
+.q-str { color: #a6f06a; }
+.q-p { color: #fff; }
+.q-caret {
+  display: inline-block;
+  width: 0.55ch;
+  height: 1.1em;
+  margin-left: 2px;
+  vertical-align: -0.18em;
+  background: #e0312b;
+  box-shadow: 0 0 10px rgba(224, 49, 43, 0.8);
+  animation: rec 0.9s steps(1) infinite;
+}
+.q-status {
+  margin-top: 0.9em;
+  font-size: 0.62em;
+  letter-spacing: 0.06em;
+  color: rgba(244, 234, 216, 0.5);
+  opacity: 0;
+  animation: fade 0.25s ease 1.35s forwards;
+}
+.q-status.q-ok { color: #a6f06a; }
+@keyframes rec { 50% { opacity: 0.15; } }
 /* пока висит заставка, анимации появления страницы ждут */
 .splash-on .animate-rise, .splash-on .animate-draw, .splash-on .animate-reveal { animation-play-state: paused; }
 
 @media (prefers-reduced-motion: reduce) {
-  .splash-logo img, .splash-caption { animation: none; clip-path: none; }
-  .splash-scan { display: none; }
+  .q-line { animation-duration: 1ms; }
   .splash-out { animation-duration: 1ms; }
 }
 
@@ -443,4 +441,12 @@ input[type="checkbox"] {
 
 @media (prefers-reduced-motion: reduce) {
   .animate-deal, .animate-drop, .animate-scribble path { animation: none; }
+}
+
+/* детектив на первом экране: края картинки уходят в прозрачность со всех сторон */
+.detective-fade {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 32%, #000 88%, transparent), linear-gradient(to bottom, transparent, #000 22%, #000 72%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 32%, #000 88%, transparent), linear-gradient(to bottom, transparent, #000 22%, #000 72%, transparent);
+  mask-composite: intersect;
 }
