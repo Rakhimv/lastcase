@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Marck_Script, Golos_Text } from "next/font/google";
+import { Splash } from "@/components/splash";
 import "./globals.css";
 
 // один гротеск для заголовков и текста: хорошая кириллица, без засечек
@@ -32,9 +33,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="ru"
+      // класс splash-on ставит скрипт заставки до гидрации
+      suppressHydrationWarning
       className={`${sans.variable} ${code.variable} ${note.variable} h-full antialiased`}
     >
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full">
+        <Splash />
+        {children}
+      </body>
     </html>
   );
 }
