@@ -21,7 +21,7 @@ const InvestigationBoard = dynamic(() => import("./investigation-board").then((m
 import { ProgressCard } from "./progress-card";
 import { ResultsCard } from "./results-card";
 import { SchemaCard, SchemaModal } from "./schema-card";
-import { Sidebar } from "./sidebar";
+import { MobileBar, Sidebar } from "./sidebar";
 import { SqlCard } from "./sql-card";
 import type { SqlTabs } from "./sql-tabs";
 import { TopBar } from "./top-bar";
@@ -153,6 +153,7 @@ LIMIT 10;` }] }),
 
         <main className="min-w-0 flex-1 px-4 pb-4 pt-4 xl:pl-2">
           <div className="mx-auto flex max-w-[1500px] flex-col gap-4">
+            <MobileBar onOpenSchema={() => setModal("schema")} onOpenSettings={() => setModal("settings")} />
             <div className="flex flex-wrap items-start gap-4 xl:flex-nowrap">
               <CaseHeader caseNumber={data.caseNumber} title={data.title} tagline={data.tagline} image={data.coverImage} />
               <TopBar

@@ -71,3 +71,46 @@ export function SiteNav() {
     </nav>
   );
 }
+
+/** Меню для телефона: кнопка-бургер и выпадающий список разделов */
+export function MobileMenu() {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const [lastPath, setLastPath] = useState(pathname);
+  // перешли на другую страницу — закрываем меню
+  if (lastPath !== pathname) {
+    setLastPath(pathname);
+    setOpen(false);
+  }
+
+  return (
+    <div className="md:hidden">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        className="btn-icon !h-10 !w-10 !rounded-full"
+        aria-label={open ? "Закрыть меню" : "Открыть меню"}
+        aria-expanded={open}
+      >
+        <span className="relative block h-3 w-4">
+          <i className={`absolute left-0 h-0.5 w-4 rounded bg-current transition-all duration-200 ${open ? "top-[5px] rotate-45" : "top-0"}`} />
+          <i className={`absolute left-0 top-[5px] h-0.5 w-4 rounded bg-current transition-opacity duration-200 ${open ? "opacity-0" : ""}`} />
+          <i className={`absolute left-0 h-0.5 w-4 rounded bg-current transition-all duration-200 ${open ? "top-[5px] -rotate-45" : "top-[10px]"}`} />
+        </span>
+      </button>
+      {open && (
+        <nav className="animate-fade absolute inset-x-0 top-full border-b border-white/10 bg-[#100c0b]/95 px-6 py-3 backdrop-blur">
+          {LINKS.map((l) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              onClick={() => setOpen(false)}
+              className="block border-b border-white/5 py-3 text-[16px] text-[#f4ead8]/90 last:border-0"
+            >
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+      )}
+    </div>
+  );
+}

@@ -26,7 +26,7 @@ export function TopBar({
   const iconBtn = "btn-icon !h-11 !w-11 !rounded-full";
 
   return (
-    <div className="flex w-[400px] shrink-0 flex-col items-end gap-2.5">
+    <div className="flex w-full shrink-0 flex-col items-end gap-2.5 sm:w-[400px]">
       <div className="flex items-center gap-2">
         <button onClick={onShare} className={iconBtn} title="Поделиться делом" aria-label="Поделиться">
           <ShareNetwork size={20} weight="bold" />
@@ -43,7 +43,7 @@ export function TopBar({
         <ProfileChip onReset={onReset} />
       </div>
 
-      <div className="panel flex h-[64px] w-full items-center gap-5 px-5">
+      <div className="panel flex h-[64px] w-full items-center gap-4 px-4 sm:gap-5 sm:px-5">
         <div className="flex-1">
           <div className="text-[13px] font-medium text-ink-soft">Прогресс дела:</div>
           <div className="mt-1.5 flex items-center gap-3">

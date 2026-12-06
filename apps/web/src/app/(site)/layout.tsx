@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Play } from "@phosphor-icons/react/dist/ssr";
 import { LensBackground } from "@/components/site/lens-background";
-import { SiteNav } from "@/components/site/site-nav";
+import { MobileMenu, SiteNav } from "@/components/site/site-nav";
 
 export default function SiteLayout({ children }: LayoutProps<"/">) {
   return (
@@ -10,14 +10,17 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
       <LensBackground src="/assets/bg-wall.webp" />
 
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#100c0b]/90 backdrop-blur">
-        <div className="mx-auto flex h-[76px] w-full max-w-6xl items-center justify-between gap-4 px-6">
+        <div className="relative mx-auto flex h-[64px] w-full max-w-6xl md:h-[76px] items-center justify-between gap-4 px-6">
           <Link href="/" aria-label="LastCase — главная">
-            <Image src="/assets/logo-wide.webp" alt="LastCase" width={737} height={200} priority className="h-[50px] w-auto" />
+            <Image src="/assets/logo-wide.webp" alt="LastCase" width={737} height={200} priority className="h-10 w-auto md:h-[50px]" />
           </Link>
           <SiteNav />
-          <Link href="/cases" className="btn">
-            <Play size={15} weight="fill" /> Играть
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link href="/cases" className="btn">
+              <Play size={15} weight="fill" /> Играть
+            </Link>
+            <MobileMenu />
+          </div>
         </div>
       </header>
 
