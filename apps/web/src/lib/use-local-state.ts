@@ -33,6 +33,9 @@ export function useLocalState<T>(key: string, initial: T): [T, (next: T | ((prev
 
   const getSnapshot = useCallback((): T => {
     const raw = localStorage.getItem(key);
+    // пусто — у каждого вызова своё значение по умолчанию; кэшировать его нельзя,
+    // иначе каталог ({ solved }) подсунет урезанный объект экрану дела
+    if (raw === null) return initial;
     const hit = cache.get(key);
     if (hit && hit.raw === raw) return hit.value as T;
     let value: T = initial;

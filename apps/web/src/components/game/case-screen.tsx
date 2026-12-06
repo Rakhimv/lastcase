@@ -41,7 +41,14 @@ const NO_HYPOTHESES: Hypothesis[] = [];
 
 export function CaseScreen({ data }: { data: PublicCase }) {
   const key = (k: string) => `lastcase:${data.slug}:${k}`;
-  const [progress, setProgress] = useLocalState<Progress>(key("progress"), EMPTY);
+  const [savedProgress, setSavedProgress] = useLocalState<Progress>(key("progress"), EMPTY);
+  // старый или неполный прогресс из localStorage дополняем полями по умолчанию
+  const progress = useMemo(() => ({ ...EMPTY, ...savedProgress }), [savedProgress]);
+  const setProgress = useCallback(
+    (next: Progress | ((p: Progress) => Progress)) =>
+      setSavedProgress((p) => (typeof next === "function" ? next({ ...EMPTY, ...p }) : next)),
+    [setSavedProgress],
+  );
   const [hypotheses, setHypotheses] = useLocalState<Hypothesis[]>(key("hypotheses"), NO_HYPOTHESES);
   const [favorite, setFavorite] = useLocalState<boolean>(key("fav"), false);
   const [fontSize, setFontSize] = useLocalState<number>("lastcase:editor-font", 15);
