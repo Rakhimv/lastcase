@@ -11,8 +11,9 @@ const PHOTOS = [
 export function PhotoPile({ className = "" }: { className?: string }) {
   return (
     <div aria-hidden className={`relative h-[165px] ${className}`}>
-      {PHOTOS.map((p) => (
-        <div key={p.src} className={`absolute bg-[#efe8da] p-1.5 shadow-[4px_8px_16px_rgba(0,0,0,.6)] ${p.cls}`}>
+      {/* фото падают на стол по одному */}
+      {PHOTOS.map((p, i) => (
+        <div key={p.src} style={{ animationDelay: `${120 + i * 140}ms` }} className={`animate-drop absolute bg-[#efe8da] p-1.5 shadow-[4px_8px_16px_rgba(0,0,0,.6)] ${p.cls}`}>
           <Paperclip className="-top-4 right-2 z-10 h-10 w-4 rotate-[20deg]" />
           <div className="relative h-full w-full overflow-hidden">
             <Image src={p.src} alt="" fill sizes="160px" className="object-cover sepia-[.2]" />

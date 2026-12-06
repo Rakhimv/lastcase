@@ -291,3 +291,172 @@ input[type="checkbox"] {
 @media (prefers-reduced-motion: reduce) {
   .animate-rise, .animate-float, .animate-draw, .scroll-rise { animation: none; }
 }
+
+/* ===== Заставка: скан улики → раскрытие лупой ===== */
+@property --hole {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at center, #1c130e 0%, #0d0907 60%, #070504 100%);
+  /* дыра-лупа в центре: пока --hole = 0, заставка сплошная */
+  -webkit-mask-image: radial-gradient(circle at var(--hx, 50%) var(--hy, 50%), transparent var(--hole), #000 calc(var(--hole) + 1px));
+  mask-image: radial-gradient(circle at var(--hx, 50%) var(--hy, 50%), transparent var(--hole), #000 calc(var(--hole) + 1px));
+}
+.splash-out {
+  pointer-events: none;
+  animation: splash-open 0.95s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+}
+@keyframes splash-open { to { --hole: 150vmax; } }
+.splash-gone { display: none; }
+/* красный ободок по краю раскрывающейся лупы */
+.splash-ring {
+  position: absolute;
+  left: var(--hx, 50%);
+  top: var(--hy, 50%);
+  width: calc(var(--hole) * 2);
+  height: calc(var(--hole) * 2);
+  translate: -50% -50%;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px rgba(233, 205, 160, 0.55), 0 0 30px rgba(255, 160, 80, 0.25);
+  opacity: 0;
+}
+.splash-out .splash-ring { opacity: 1; }
+.splash-out .splash-stage { transition: scale 0.95s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.4s; scale: 0.92; opacity: 0; }
+
+/* лупа над запросом: один бумажный цвет, единственный красный — найденная улика */
+@property --sx { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --sy { syntax: "<length>"; inherits: true; initial-value: 0px; }
+.splash-stage {
+  position: relative;
+  font-family: var(--font-code), monospace;
+  font-size: clamp(18px, 2.3vw, 28px);
+  line-height: 1.7;
+  --lens: 2.5em;
+  animation: sl-path 1.9s cubic-bezier(0.65, 0, 0.35, 1) 0.3s both;
+}
+/* маршрут лупы: по первой строке вправо, по второй назад, на третьей — к 'open' */
+@keyframes sl-path {
+  0% { --sx: -1ch; --sy: 2.55em; }
+  32% { --sx: 13ch; --sy: 2.55em; }
+  58% { --sx: 4ch; --sy: 4.25em; }
+  100% { --sx: 18ch; --sy: 5.95em; }
+}
+.sl-code { white-space: pre; color: rgba(233, 222, 208, 0.22); animation: fade 0.5s ease both; }
+.sl-code b { font-weight: 700; }
+.sl-dim { opacity: 0.6; }
+.sl-lit {
+  position: absolute;
+  inset: 0;
+  color: #f1e6d4;
+  text-shadow: 0 0 18px rgba(255, 180, 100, 0.35);
+  transform: scale(1.16);
+  transform-origin: var(--sx) var(--sy);
+  /* маска масштабируется вместе со слоем — делим радиус на увеличение */
+  -webkit-mask-image: radial-gradient(circle calc(var(--lens) / 1.16) at var(--sx) var(--sy), #000 92%, transparent 100%);
+  mask-image: radial-gradient(circle calc(var(--lens) / 1.16) at var(--sx) var(--sy), #000 92%, transparent 100%);
+}
+/* стекло: тёплый свет внутри, тонкий ободок, блик */
+.sl-ring {
+  position: absolute;
+  left: var(--sx);
+  top: var(--sy);
+  width: calc(var(--lens) * 2);
+  height: calc(var(--lens) * 2);
+  translate: -50% -50%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 26%, rgba(255, 255, 255, 0.09), transparent 24%),
+    radial-gradient(circle, rgba(255, 175, 95, 0.12), transparent 72%);
+  box-shadow: 0 0 0 1.5px rgba(233, 205, 160, 0.4), 0 0 40px rgba(255, 160, 80, 0.12);
+  animation: fade 0.4s ease 0.2s both;
+}
+/* улика найдена */
+.sl-clue { animation: sl-found 0.5s ease 2.15s forwards; }
+@keyframes sl-found {
+  40% { color: #ff5a4f; text-shadow: 0 0 22px rgba(224, 49, 43, 0.9); }
+  100% { color: #e0312b; text-shadow: 0 0 12px rgba(224, 49, 43, 0.6); }
+}
+.splash-out .sl-ring { opacity: 0; transition: opacity 0.2s; }
+/* пока висит заставка, анимации появления страницы ждут */
+.splash-on .animate-rise, .splash-on .animate-draw, .splash-on .animate-reveal { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-stage { animation-duration: 1ms; }
+  .splash-out { animation-duration: 1ms; }
+}
+
+/* ===== Фон главной: луч-лупа под курсором ===== */
+.lens-layer {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+}
+.lens-lit {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  -webkit-mask-image: radial-gradient(circle var(--lr) at var(--lx) var(--ly), #000 55%, rgba(0, 0, 0, 0.35) 80%, transparent 100%);
+  mask-image: radial-gradient(circle var(--lr) at var(--lx) var(--ly), #000 55%, rgba(0, 0, 0, 0.35) 80%, transparent 100%);
+}
+.lens-zoom {
+  transform: scale(var(--lz));
+  transform-origin: var(--lx) var(--ly);
+  filter: brightness(1.05) contrast(1.05) sepia(0.15);
+}
+.lens-ring {
+  position: absolute;
+  left: var(--lx);
+  top: var(--ly);
+  width: calc(var(--lr) * 2);
+  height: calc(var(--lr) * 2);
+  translate: -50% -50%;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  /* тёплый свет фонаря + стеклянный блик сверху слева */
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.10), transparent 22%),
+    radial-gradient(circle, rgba(255, 190, 110, 0.10), transparent 70%);
+  box-shadow: inset 0 0 0 1px rgba(255, 230, 190, 0.10), inset 0 0 40px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+.lens-bg[data-on] .lens-lit, .lens-bg[data-on] .lens-ring { opacity: 1; }
+
+/* ===== Каталог: сцена появления ===== */
+/* карточка «ложится» на стол: снизу, с лёгким поворотом */
+@keyframes deal {
+  from { opacity: 0; transform: translateY(34px) rotate(-1.5deg) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+.animate-deal { animation: deal 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+/* фото падает сверху и чуть подпрыгивает; поворот берётся из rotate-* класса через translate/scale */
+@keyframes drop {
+  0% { opacity: 0; translate: 0 -46px; scale: 1.12; }
+  65% { opacity: 1; translate: 0 3px; scale: 0.99; }
+  100% { opacity: 1; translate: 0 0; scale: 1; }
+}
+.animate-drop { animation: drop 0.55s cubic-bezier(0.3, 0.9, 0.4, 1) backwards; }
+/* росчерк под заголовком дорисовывается */
+.animate-scribble path { stroke-dasharray: 400; animation: scribble 0.7s ease-out 0.35s backwards; }
+@keyframes scribble { from { stroke-dashoffset: 400; } to { stroke-dashoffset: 0; } }
+.splash-on .animate-deal, .splash-on .animate-drop, .splash-on .animate-scribble path { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-deal, .animate-drop, .animate-scribble path { animation: none; }
+}
+
+/* детектив на первом экране: светлая обводка по краю силуэта, низ уходит в тень */
+.detective-rim {
+  filter: brightness(1.2) contrast(1.08) drop-shadow(0 0 1px rgba(255, 205, 150, 0.95)) drop-shadow(0 0 14px rgba(255, 160, 80, 0.5));
+  -webkit-mask-image: linear-gradient(to bottom, #000 45%, rgba(0, 0, 0, 0.5) 68%, transparent 90%);
+  mask-image: linear-gradient(to bottom, #000 45%, rgba(0, 0, 0, 0.5) 68%, transparent 90%);
+}

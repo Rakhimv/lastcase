@@ -33,24 +33,30 @@ export default function Home() {
     <div className="mx-auto max-w-6xl px-6 pb-16">
       {/* первый экран */}
       <section className="relative grid items-center gap-6 pb-14 pt-12 lg:min-h-[520px] lg:grid-cols-[1fr_1fr]">
-        <div className="relative z-10">
-          <p className="animate-rise text-[15px] font-medium uppercase tracking-[0.2em] text-red">Детективная SQL-игра</p>
-          <h1 className="animate-rise mt-3 font-display text-[60px] font-bold leading-[1.02] tracking-tight text-white [animation-delay:80ms] sm:text-[84px]">
-            Last<span className="text-red">Case</span>
-          </h1>
-          <Scribble className="h-4 w-72" />
-          <p className="animate-rise mt-5 max-w-md text-[19px] leading-relaxed text-[#e9ded0] [animation-delay:160ms]">
-            Раскрывайте дела запросами к базе данных. Изучайте улики, сверяйте алиби и находите виновных.
-          </p>
-          <div className="animate-rise mt-8 [animation-delay:240ms]">
-            <Link href={start} className="btn !rounded-xl !px-7 !py-4 !text-[18px]">
-              <Play size={20} weight="fill" /> Начать расследование
-            </Link>
+        {/* папка дела: текст лежит на листе, координаты листа — в процентах от картинки */}
+        <div className="animate-rise relative z-10 aspect-[1300/968] w-full max-w-[600px] -rotate-[2deg] [container-type:inline-size]">
+          <Image src="/assets/hero-folder.webp" alt="" fill priority sizes="(min-width: 1024px) 600px, 100vw" className="object-contain drop-shadow-[0_24px_40px_rgba(0,0,0,.7)]" />
+          <div className="on-paper absolute left-[14%] right-[20%] top-[21%] bottom-[10%] flex flex-col">
+            <p className="font-code text-[max(11px,2.3cqw)] font-medium uppercase tracking-[0.18em] text-red">Детективная SQL-игра</p>
+            <h1 className="mt-[2.5cqw] font-display text-[max(22px,6.4cqw)] font-bold leading-[1.05] tracking-tight text-ink">
+              Раскройте дело одним запросом
+            </h1>
+            <Scribble className="mt-[1cqw] h-[2.4cqw] w-[48cqw]" />
+            <p className="mt-[2.5cqw] max-w-[62cqw] text-[max(13px,2.85cqw)] leading-snug text-ink-soft">
+              Изучайте улики, сверяйте алиби и находите виновных — в настоящей базе PostgreSQL.
+            </p>
+            <div className="mt-auto">
+              <Link href={start} className="btn !rounded-xl !px-[3.6cqw] !py-[2.2cqw] !text-[max(14px,2.9cqw)]">
+                <Play size={18} weight="fill" /> Начать расследование
+              </Link>
+            </div>
           </div>
         </div>
 
         <div aria-hidden className="relative hidden h-[440px] lg:block">
-          <Image src="/assets/detective.webp" alt="" width={700} height={935} priority className="absolute -bottom-14 right-0 w-[340px] drop-shadow-[0_0_40px_rgba(255,170,80,.25)] [mask-image:linear-gradient(to_bottom,black_75%,transparent)]" />
+          {/* нуарный контровой свет: светлая дымка за спиной, на её фоне тёмный силуэт читается */}
+          <div className="absolute -bottom-6 right-[-60px] h-[560px] w-[460px] bg-[radial-gradient(closest-side,rgba(255,178,100,.55),rgba(255,140,60,.18)_55%,transparent)] blur-[6px]" />
+          <Image src="/assets/detective.webp" alt="" width={700} height={935} priority className="detective-rim absolute -bottom-14 right-[-10px] w-[370px]" />
           <svg className="absolute inset-0 z-20 h-full w-full overflow-visible">
             <g className="drop-shadow-[1px_3px_2px_rgba(0,0,0,.6)]">
               <path pathLength="1" className="animate-draw" d="M135 28 Q80 120 61 207 M61 207 Q145 262 222 252 M135 28 Q205 130 222 252 M222 252 Q340 250 388 346" fill="none" stroke="#c4161c" strokeWidth="2" />
