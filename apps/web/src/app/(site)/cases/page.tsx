@@ -9,14 +9,14 @@ export const metadata: Metadata = { title: "Дела — LastCase" };
 
 export default function CasesPage() {
   return (
-    <div className="mx-auto max-w-[1320px] px-6 pb-16 pt-9">
+    <div className="mx-auto max-w-6xl px-6 pb-16 pt-9">
       <div className="mb-7 flex items-center gap-8">
-        <div className="animate-rise flex min-w-0 flex-1 flex-wrap items-center gap-x-10 gap-y-3">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-10 gap-y-3">
           <div>
-            <h1 className="font-display text-[52px] font-bold leading-none text-white">Дела</h1>
-            <Scribble className="mt-1 h-3.5 w-full" />
+            <h1 className="animate-rise font-display text-[52px] font-bold leading-none text-white">Дела</h1>
+            <Scribble className="animate-scribble mt-1 h-3.5 w-full" />
           </div>
-          <p className="max-w-sm border-l-2 border-dashed border-white/20 pl-6 text-[16px] leading-relaxed text-[#e9ded0]">
+          <p className="animate-rise max-w-sm border-l-2 [animation-delay:90ms] border-dashed border-white/20 pl-6 text-[16px] leading-relaxed text-[#e9ded0]">
             Выбирайте дело, изучайте данные и раскрывайте преступления с помощью SQL.
           </p>
         </div>
