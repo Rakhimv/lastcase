@@ -1,6 +1,9 @@
 /**
- * Заставка при первой загрузке: держится, пока грузятся картинки и шрифты.
- * Рендерится на сервере и управляется маленьким inline-скриптом — так она видна
+ * Заставка при первой загрузке — «сканирование улики».
+ * Красная линия сканера проходит через логотип и проявляет его, затем
+ * круг-«лупа» раскрывается из центра и показывает сайт под заставкой.
+ *
+ * Рендерится на сервере и управляется маленьким inline-скриптом — видна
  * с первого кадра, ещё до загрузки JS. В рамках вкладки показывается один раз.
  * Узел не удаляем, а прячем классом: иначе React не сойдётся при гидрации.
  */
@@ -9,24 +12,15 @@ const SCRIPT = `(function(){
   if(!el) return;
   try{ if(sessionStorage.getItem("lc-splash")){ el.classList.add("splash-gone"); return; } sessionStorage.setItem("lc-splash","1"); }catch(e){}
   d.classList.add("splash-on");
-  var bar=document.getElementById("splash-bar"), start=Date.now(), done=false, shown=0;
-  function progress(){
-    var imgs=[].slice.call(document.images), ok=imgs.filter(function(i){return i.complete}).length;
-    var p=imgs.length? ok/imgs.length : 0.3;
-    shown=Math.max(shown, Math.min(p, 0.95));
-    if(bar) bar.style.transform="scaleX("+shown+")";
-    if(!done) requestAnimationFrame(progress);
-  }
+  var start=Date.now(), done=false;
   function finish(){
     if(done) return; done=true;
-    if(bar) bar.style.transform="scaleX(1)";
-    // даём доиграть появление логотипа
+    // даём скану доиграть, потом раскрываем сайт
     setTimeout(function(){
       el.classList.add("splash-out"); d.classList.remove("splash-on");
-      setTimeout(function(){ el.classList.add("splash-gone"); }, 700);
-    }, Math.max(0, 1500-(Date.now()-start)));
+      setTimeout(function(){ el.classList.add("splash-gone"); }, 1000);
+    }, Math.max(0, 1550-(Date.now()-start)));
   }
-  requestAnimationFrame(progress);
   if(document.readyState==="complete") finish(); else window.addEventListener("load", finish);
   setTimeout(finish, 5000);
 })();`;
@@ -35,22 +29,16 @@ export function Splash() {
   return (
     <>
       <div id="splash" aria-hidden className="splash" suppressHydrationWarning>
-        <div className="splash-lamp" />
-        <div className="splash-inner">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/assets/logo-mark.webp" alt="" width={160} height={133} className="splash-mark" fetchPriority="high" />
-          <div className="splash-word">
-            {"Last".split("").map((ch, i) => (
-              <span key={i} style={{ animationDelay: `${0.55 + i * 0.07}s` }}>{ch}</span>
-            ))}
-            {"Case".split("").map((ch, i) => (
-              <span key={i} className="text-red" style={{ animationDelay: `${0.83 + i * 0.07}s` }}>{ch}</span>
-            ))}
+        <div className="splash-ring" />
+        <div className="splash-stage">
+          <div className="splash-logo">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/assets/logo-wide.webp" alt="" width={737} height={200} fetchPriority="high" />
+            <i className="splash-scan" />
           </div>
-          <div className="splash-track">
-            <i id="splash-bar" suppressHydrationWarning />
-          </div>
-          <p className="splash-note">Поднимаем материалы дела…</p>
+          <p className="splash-caption">
+            <b /> Доступ к материалам открыт
+          </p>
         </div>
       </div>
       <script dangerouslySetInnerHTML={{ __html: SCRIPT }} />

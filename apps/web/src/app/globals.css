@@ -292,89 +292,95 @@ input[type="checkbox"] {
   .animate-rise, .animate-float, .animate-draw, .scroll-rise { animation: none; }
 }
 
-/* ===== Заставка ===== */
+/* ===== Заставка: скан улики → раскрытие лупой ===== */
+@property --hole {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
 .splash {
   position: fixed;
   inset: 0;
   z-index: 100;
   display: grid;
   place-items: center;
-  overflow: hidden;
-  background: radial-gradient(ellipse at 50% 120%, #2a1410 0%, #0c0908 55%, #070505 100%);
-  transition: opacity 0.6s ease, filter 0.6s ease, scale 0.6s ease;
+  background: radial-gradient(ellipse at center, #120d0c 0%, #070505 70%);
+  /* дыра-лупа в центре: пока --hole = 0, заставка сплошная */
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent var(--hole), #000 calc(var(--hole) + 1px));
+  mask-image: radial-gradient(circle at 50% 50%, transparent var(--hole), #000 calc(var(--hole) + 1px));
 }
-.splash-out { opacity: 0; scale: 1.06; filter: blur(6px); pointer-events: none; }
+.splash-out {
+  pointer-events: none;
+  animation: splash-open 0.95s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+}
+@keyframes splash-open { to { --hole: 150vmax; } }
 .splash-gone { display: none; }
-/* лампа загорается с подмигиванием */
-.splash-lamp {
+/* красный ободок по краю раскрывающейся лупы */
+.splash-ring {
   position: absolute;
   left: 50%;
-  top: 42%;
-  width: 900px;
-  height: 640px;
+  top: 50%;
+  width: calc(var(--hole) * 2);
+  height: calc(var(--hole) * 2);
   translate: -50% -50%;
-  background: radial-gradient(closest-side, rgba(255, 176, 90, 0.2), rgba(255, 150, 70, 0.06) 55%, transparent);
-  animation: lamp-on 1.1s steps(1, end) both, glow 5s ease-in-out 1.2s infinite;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px rgba(224, 49, 43, 0.9), 0 0 24px rgba(224, 49, 43, 0.45);
+  opacity: 0;
 }
-@keyframes lamp-on {
-  0% { opacity: 0; } 18% { opacity: 0.8; } 26% { opacity: 0.1; } 40% { opacity: 1; } 52% { opacity: 0.4; } 64%, 100% { opacity: 1; }
-}
-.splash-inner { position: relative; display: flex; flex-direction: column; align-items: center; }
-.splash-mark {
-  width: 150px;
-  height: auto;
-  filter: drop-shadow(0 14px 30px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 40px rgba(224, 49, 43, 0.25));
-  animation: mark-drop 0.8s cubic-bezier(0.2, 1.3, 0.4, 1) 0.15s both;
-}
-@keyframes mark-drop {
-  from { opacity: 0; transform: translateY(-40px) rotate(-14deg) scale(0.7); }
-  to { opacity: 1; transform: none; }
-}
-.splash-word {
-  margin-top: 18px;
-  font-family: var(--font-sans-ui), sans-serif;
-  font-size: 54px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: #fff;
-  line-height: 1;
-}
-/* буквы «печатаются» по одной */
-.splash-word span { display: inline-block; animation: type-in 0.28s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
-@keyframes type-in {
-  from { opacity: 0; transform: translateY(10px) scale(1.5); filter: blur(4px); }
-  to { opacity: 1; transform: none; filter: none; }
-}
-/* красная нитка-прогресс */
-.splash-track {
-  margin-top: 22px;
-  width: 220px;
-  height: 2px;
-  background: rgba(255, 255, 255, 0.1);
-  animation: fade 0.4s ease 1s both;
-}
-.splash-track i {
+.splash-out .splash-ring { opacity: 1; }
+.splash-out .splash-stage { transition: scale 0.95s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.4s; scale: 0.92; opacity: 0; }
+
+.splash-stage { display: flex; flex-direction: column; align-items: center; gap: 22px; }
+.splash-logo { position: relative; width: min(340px, 70vw); }
+.splash-logo img {
   display: block;
-  height: 100%;
-  background: var(--red);
-  box-shadow: 0 0 10px var(--red);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.35s ease-out;
+  width: 100%;
+  height: auto;
+  /* проявляется сверху вниз ровно за линией скана */
+  clip-path: inset(0 0 100% 0);
+  animation: scan-reveal 0.75s cubic-bezier(0.65, 0, 0.35, 1) 0.25s forwards;
 }
-.splash-note {
-  margin-top: 12px;
+@keyframes scan-reveal { to { clip-path: inset(0 0 0 0); } }
+/* линия сканера: тонкая, шире логотипа, гаснет к краям */
+.splash-scan {
+  position: absolute;
+  left: -18%;
+  right: -18%;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #e0312b 18%, #ff6a5c 50%, #e0312b 82%, transparent);
+  box-shadow: 0 0 14px 1px rgba(224, 49, 43, 0.8);
+  opacity: 0;
+  animation: scan-line 0.75s cubic-bezier(0.65, 0, 0.35, 1) 0.25s forwards, scan-fade 0.35s ease 1s forwards;
+}
+@keyframes scan-line {
+  0% { top: 0; opacity: 1; }
+  100% { top: 100%; opacity: 1; }
+}
+@keyframes scan-fade { to { opacity: 0; } }
+.splash-caption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-family: var(--font-code), monospace;
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  color: rgba(244, 234, 216, 0.55);
-  animation: fade 0.4s ease 1.15s both, flicker 3s 1.6s infinite;
+  font-size: 11px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: rgba(244, 234, 216, 0.5);
+  clip-path: inset(0 100% 0 0);
+  animation: caption-reveal 0.5s cubic-bezier(0.76, 0, 0.24, 1) 0.95s forwards;
 }
+@keyframes caption-reveal { to { clip-path: inset(0 0 0 0); } }
+/* «запись идёт» */
+.splash-caption b { width: 6px; height: 6px; border-radius: 50%; background: #e0312b; box-shadow: 0 0 8px #e0312b; animation: rec 1s steps(1) infinite; }
+@keyframes rec { 50% { opacity: 0.2; } }
 /* пока висит заставка, анимации появления страницы ждут */
 .splash-on .animate-rise, .splash-on .animate-draw, .splash-on .animate-reveal { animation-play-state: paused; }
 
 @media (prefers-reduced-motion: reduce) {
-  .splash-lamp, .splash-mark, .splash-word span, .splash-track, .splash-note { animation: none; }
+  .splash-logo img, .splash-caption { animation: none; clip-path: none; }
+  .splash-scan { display: none; }
+  .splash-out { animation-duration: 1ms; }
 }
 
 /* ===== Фон главной: луч-лупа под курсором ===== */
@@ -415,3 +421,26 @@ input[type="checkbox"] {
   pointer-events: none;
 }
 .lens-bg[data-on] .lens-lit, .lens-bg[data-on] .lens-ring { opacity: 1; }
+
+/* ===== Каталог: сцена появления ===== */
+/* карточка «ложится» на стол: снизу, с лёгким поворотом */
+@keyframes deal {
+  from { opacity: 0; transform: translateY(34px) rotate(-1.5deg) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+.animate-deal { animation: deal 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+/* фото падает сверху и чуть подпрыгивает; поворот берётся из rotate-* класса через translate/scale */
+@keyframes drop {
+  0% { opacity: 0; translate: 0 -46px; scale: 1.12; }
+  65% { opacity: 1; translate: 0 3px; scale: 0.99; }
+  100% { opacity: 1; translate: 0 0; scale: 1; }
+}
+.animate-drop { animation: drop 0.55s cubic-bezier(0.3, 0.9, 0.4, 1) backwards; }
+/* росчерк под заголовком дорисовывается */
+.animate-scribble path { stroke-dasharray: 400; animation: scribble 0.7s ease-out 0.35s backwards; }
+@keyframes scribble { from { stroke-dashoffset: 400; } to { stroke-dashoffset: 0; } }
+.splash-on .animate-deal, .splash-on .animate-drop, .splash-on .animate-scribble path { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-deal, .animate-drop, .animate-scribble path { animation: none; }
+}
