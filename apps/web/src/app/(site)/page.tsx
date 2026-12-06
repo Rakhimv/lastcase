@@ -54,7 +54,10 @@ export default function Home() {
         </div>
 
         <div aria-hidden className="relative hidden h-[440px] lg:block">
-          <Image src="/assets/detective.webp" alt="" width={700} height={935} priority className="absolute -bottom-14 right-0 w-[340px] drop-shadow-[0_0_40px_rgba(255,170,80,.25)] [mask-image:linear-gradient(to_bottom,black_75%,transparent)]" />
+          {/* контровой свет за силуэтом — отделяет детектива от стены */}
+          <div className="absolute -bottom-10 right-[-30px] h-[480px] w-[400px] bg-[radial-gradient(closest-side,rgba(255,165,80,.28),rgba(255,140,60,.08)_60%,transparent)]" />
+          {/* у картинки свой тёмный фон: растворяем все края, чтобы не было видно прямоугольника */}
+          <Image src="/assets/detective.webp" alt="" width={700} height={935} priority className="detective-fade absolute -bottom-14 right-0 w-[340px]" />
           <svg className="absolute inset-0 z-20 h-full w-full overflow-visible">
             <g className="drop-shadow-[1px_3px_2px_rgba(0,0,0,.6)]">
               <path pathLength="1" className="animate-draw" d="M135 28 Q80 120 61 207 M61 207 Q145 262 222 252 M135 28 Q205 130 222 252 M222 252 Q340 250 388 346" fill="none" stroke="#c4161c" strokeWidth="2" />
