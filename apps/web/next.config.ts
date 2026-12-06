@@ -2,6 +2,8 @@ import path from "node:path";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // для Docker: самодостаточная сборка server.js + нужные node_modules
+  output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
   transpilePackages: ["@lastcase/shared"],

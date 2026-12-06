@@ -1,0 +1,30 @@
+# Автодеплой фронта на lastcase.app.
+# Образ собирается здесь и уходит на сервер по ssh. Ключ DEPLOY_SSH_KEY на сервере
+# умеет только одно: запустить /opt/lastcase/deploy.sh (принять образ и перезапустить фронт).
+name: deploy-web
+
+on:
+  push:
+    branches: [main]
+    paths: [apps/web/**, packages/shared/**, cases/**, pnpm-lock.yaml, .github/workflows/deploy-web.yml]
+  workflow_dispatch:
+
+concurrency: deploy-web
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Сборка образа
+        run: docker build -f apps/web/Dockerfile -t lastcase-web:latest .
+      - name: Отправка на сервер
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          install -m 600 /dev/null ~/key && printf '%s\n' "$KEY" > ~/key
+          mkdir -p ~/.ssh && echo "62.238.63.162 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICmCepkOSFh/wx5ex9hfysiRwGMFg+0YNTzvxIclCGsB" > ~/.ssh/known_hosts
+          docker save lastcase-web:latest | gzip | ssh -i ~/key root@62.238.63.162
+      - name: Проверка
+        run: sleep 5 && curl -fsS -o /dev/null -w "%{http_code}\n" https://lastcase.app
