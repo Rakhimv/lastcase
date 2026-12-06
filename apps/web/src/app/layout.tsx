@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Marck_Script, Golos_Text } from "next/font/google";
 import { Splash } from "@/components/splash";
-import { getCases } from "@/lib/cases";
 import "./globals.css";
 
 // один гротеск для заголовков и текста: хорошая кириллица, без засечек
@@ -39,7 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${sans.variable} ${code.variable} ${note.variable} h-full antialiased`}
     >
       <body className="min-h-full">
-        <Splash cases={getCases().length} />
+        <Splash />
         {children}
       </body>
     </html>

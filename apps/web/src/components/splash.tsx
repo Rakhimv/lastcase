@@ -1,8 +1,8 @@
 /**
- * Заставка при первой загрузке — консоль запроса к архиву дел.
- * Строки SQL печатаются с той же подсветкой, что в редакторе дела; строка статуса
- * показывает, сколько картинок уже загрузилось. Когда всё готово, круг-«лупа»
- * раскрывается из центра и показывает сайт под заставкой.
+ * Заставка при первой загрузке — лупа над запросом.
+ * На тёмно-коричневом фоне приглушённо лежит SQL-запрос, по строкам ползёт лупа:
+ * под ней текст ярче и крупнее. Лупа останавливается на улике 'open' — слово
+ * вспыхивает красным, и из этой точки лупа раскрывается во весь экран, показывая сайт.
  *
  * Рендерится на сервере и управляется маленьким inline-скриптом — видна
  * с первого кадра, ещё до загрузки JS. В рамках вкладки показывается один раз.
@@ -13,67 +13,53 @@ const SCRIPT = `(function(){
   if(!el) return;
   try{ if(sessionStorage.getItem("lc-splash")){ el.classList.add("splash-gone"); return; } sessionStorage.setItem("lc-splash","1"); }catch(e){}
   d.classList.add("splash-on");
-  var st=document.getElementById("splash-status"), total=el.getAttribute("data-cases");
-  var start=performance.now(), done=false, typed=false;
-  setTimeout(function(){ typed=true; }, 1450);
-  function tick(){
-    if(done) return;
-    if(typed && st){
-      var imgs=[].slice.call(document.images), ok=imgs.filter(function(i){return i.complete}).length;
-      st.textContent="-- поднимаем улики: "+ok+"/"+imgs.length;
-    }
-    requestAnimationFrame(tick);
-  }
+  var start=performance.now(), done=false;
   function finish(){
     if(done) return; done=true;
-    var wait=Math.max(0, 1500-(performance.now()-start));
     setTimeout(function(){
-      var s=((performance.now()-start)/1000).toFixed(2);
-      if(st){ st.className="q-ok"; st.textContent="✓ "+total+" rows · "+s+" s"; }
-      setTimeout(function(){
-        el.classList.add("splash-out"); d.classList.remove("splash-on");
-        setTimeout(function(){ el.classList.add("splash-gone"); }, 1000);
-      }, 520);
-    }, wait);
+      // раскрываемся из того места, где остановилась лупа
+      var r=el.querySelector(".sl-ring").getBoundingClientRect();
+      el.style.setProperty("--hx", (r.left+r.width/2)+"px");
+      el.style.setProperty("--hy", (r.top+r.height/2)+"px");
+      el.classList.add("splash-out"); d.classList.remove("splash-on");
+      setTimeout(function(){ el.classList.add("splash-gone"); }, 1000);
+    }, Math.max(0, 2300-(performance.now()-start)));
   }
-  requestAnimationFrame(tick);
   if(document.readyState==="complete") finish(); else window.addEventListener("load", finish);
   setTimeout(finish, 6000);
 })();`;
 
-/** Строка запроса: печатается посимвольно, начиная с delay (мс) */
-function Line({ n, delay, children }: { n: number; delay: number; children: React.ReactNode }) {
+function Query() {
   return (
-    <div className="q-line" style={{ "--n": n, "--d": `${delay}ms` } as React.CSSProperties}>
-      {children}
-    </div>
+    <>
+      <div className="sl-dim">-- архив дел LastCase</div>
+      <div>
+        <b>SELECT</b> suspect
+      </div>
+      <div>
+        <b>FROM</b> evidence
+      </div>
+      <div>
+        <b>WHERE</b> status = <span className="sl-clue">&apos;open&apos;</span>;
+      </div>
+    </>
   );
 }
 
-export function Splash({ cases }: { cases: number }) {
+export function Splash() {
   return (
     <>
-      <div id="splash" aria-hidden className="splash" data-cases={cases} suppressHydrationWarning>
+      <div id="splash" aria-hidden className="splash" suppressHydrationWarning>
         <div className="splash-ring" />
         <div className="splash-stage">
-          <Line n={23} delay={150}>
-            <span className="q-dim">-- LastCase · архив дел</span>
-          </Line>
-          <Line n={8} delay={480}>
-            <span className="q-kw">SELECT</span> <span className="q-op">*</span>
-          </Line>
-          <Line n={10} delay={680}>
-            <span className="q-kw">FROM</span> <span className="q-id">cases</span>
-          </Line>
-          <Line n={22} delay={900}>
-            <span className="q-kw">WHERE</span> <span className="q-id">status</span> <span className="q-op">=</span>{" "}
-            <span className="q-str">&apos;open&apos;</span>
-            <span className="q-p">;</span>
-            <i className="q-caret" />
-          </Line>
-          <p id="splash-status" className="q-status" suppressHydrationWarning>
-            -- выполняю запрос…
-          </p>
+          <div className="sl-code">
+            <Query />
+          </div>
+          {/* то, что видно через стекло: тот же запрос, ярче и крупнее */}
+          <div className="sl-code sl-lit">
+            <Query />
+          </div>
+          <div className="sl-ring" />
         </div>
       </div>
       <script dangerouslySetInnerHTML={{ __html: SCRIPT }} />
