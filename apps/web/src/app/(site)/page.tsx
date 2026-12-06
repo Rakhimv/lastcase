@@ -54,10 +54,9 @@ export default function Home() {
         </div>
 
         <div aria-hidden className="relative hidden h-[440px] lg:block">
-          {/* контровой свет за силуэтом — отделяет детектива от стены */}
-          <div className="absolute -bottom-10 right-[-30px] h-[480px] w-[400px] bg-[radial-gradient(closest-side,rgba(255,165,80,.28),rgba(255,140,60,.08)_60%,transparent)]" />
-          {/* у картинки свой тёмный фон: растворяем все края, чтобы не было видно прямоугольника */}
-          <Image src="/assets/detective.webp" alt="" width={700} height={935} priority className="detective-fade absolute -bottom-14 right-0 w-[340px]" />
+          {/* нуарный контровой свет: светлая дымка за спиной, на её фоне тёмный силуэт читается */}
+          <div className="absolute -bottom-6 right-[-60px] h-[560px] w-[460px] bg-[radial-gradient(closest-side,rgba(255,178,100,.55),rgba(255,140,60,.18)_55%,transparent)] blur-[6px]" />
+          <Image src="/assets/detective.webp" alt="" width={700} height={935} priority className="detective-rim absolute -bottom-14 right-[-10px] w-[370px]" />
           <svg className="absolute inset-0 z-20 h-full w-full overflow-visible">
             <g className="drop-shadow-[1px_3px_2px_rgba(0,0,0,.6)]">
               <path pathLength="1" className="animate-draw" d="M135 28 Q80 120 61 207 M61 207 Q145 262 222 252 M135 28 Q205 130 222 252 M222 252 Q340 250 388 346" fill="none" stroke="#c4161c" strokeWidth="2" />

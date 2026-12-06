@@ -443,10 +443,9 @@ input[type="checkbox"] {
   .animate-deal, .animate-drop, .animate-scribble path { animation: none; }
 }
 
-/* детектив на первом экране: края картинки уходят в прозрачность со всех сторон */
-.detective-fade {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 32%, #000 88%, transparent), linear-gradient(to bottom, transparent, #000 22%, #000 72%, transparent);
-  -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to right, transparent, #000 32%, #000 88%, transparent), linear-gradient(to bottom, transparent, #000 22%, #000 72%, transparent);
-  mask-composite: intersect;
+/* детектив на первом экране: светлая обводка по краю силуэта, низ уходит в тень */
+.detective-rim {
+  filter: brightness(1.2) contrast(1.08) drop-shadow(0 0 1px rgba(255, 205, 150, 0.95)) drop-shadow(0 0 14px rgba(255, 160, 80, 0.5));
+  -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent);
+  mask-image: linear-gradient(to bottom, #000 78%, transparent);
 }
