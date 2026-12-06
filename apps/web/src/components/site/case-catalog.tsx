@@ -35,7 +35,7 @@ export function CaseCatalog({ cases, soon }: { cases: CaseCard[]; soon: SoonCase
 
   return (
     <>
-      <div className="panel animate-rise flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4 [animation-delay:150ms]">
+      <div className="panel animate-rise flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4 sm:px-5 [animation-delay:150ms]">
         <label className="flex min-w-56 flex-1 items-center gap-2.5 rounded-lg border border-paper-line bg-black/30 px-3.5 focus-within:border-red">
           <MagnifyingGlass size={20} weight="bold" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Поиск по делам…" className="w-full bg-transparent py-2.5 outline-none placeholder:text-ink-soft" />

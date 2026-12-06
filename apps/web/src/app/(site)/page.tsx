@@ -30,7 +30,7 @@ export default function Home() {
   ].slice(0, 3);
 
   return (
-    <div className="mx-auto max-w-6xl px-6 pb-16">
+    <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
       {/* первый экран */}
       <section className="relative grid items-center gap-6 pb-14 pt-12 lg:min-h-[520px] lg:grid-cols-[1fr_1fr]">
         {/* папка дела: текст лежит на листе, координаты листа — в процентах от картинки */}
@@ -101,9 +101,9 @@ export default function Home() {
 
       {/* живой пример */}
       {getCase("last-commit") && (
-        <section className="mt-16">
+        <section className="mt-14 sm:mt-16">
           <SectionTitle className="mb-6">Пример расследования</SectionTitle>
-          <div className="panel scroll-rise p-6">
+          <div className="panel scroll-rise p-3 sm:p-6">
             <QueryDemo slug="last-commit" />
           </div>
         </section>
@@ -148,30 +148,33 @@ export default function Home() {
       {/* авторам */}
       <section id="authors" className="mt-16 scroll-mt-24">
         <SectionTitle className="mb-6">Для авторов</SectionTitle>
-        <div className="panel scroll-rise grid items-center gap-6 px-8 py-7 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
+        <div className="panel scroll-rise grid items-center gap-5 px-5 py-6 sm:px-8 sm:py-7 md:grid-cols-[1.5fr_3fr]">
           <div className="flex items-center gap-4">
-            <Feather size={46} weight="fill" className="shrink-0 text-red" />
+            <Feather size={42} weight="fill" className="shrink-0 text-red" />
             <p className="text-[16px] leading-snug">
               Придумывайте свои дела сами или вместе с ИИ. <b>Раздел готовится.</b>
             </p>
           </div>
-          {AUTHOR.map((a) => (
-            <div key={a.text} className="flex flex-col items-center gap-2 text-center text-[15px] md:border-l md:border-paper-line">
-              <a.icon size={34} className="text-red" /> {a.text}
-            </div>
-          ))}
+          {/* на телефоне — три плитки в ряд под текстом, на широком — колонки с разделителями */}
+          <div className="grid grid-cols-3 gap-2 border-t border-paper-line pt-5 md:gap-0 md:border-t-0 md:pt-0">
+            {AUTHOR.map((a) => (
+              <div key={a.text} className="flex flex-col items-center gap-2 text-center text-[13px] leading-tight sm:text-[15px] md:border-l md:border-paper-line">
+                <a.icon size={30} className="text-red" /> {a.text}
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
       {/* финальный призыв */}
       <section className="scroll-rise relative mt-16">
-        <div className="panel flex flex-wrap items-center justify-between gap-6 !border-red/40 py-10 pl-10 pr-12 md:pl-44">
+        <div className="panel flex flex-wrap items-center justify-between gap-6 !border-red/40 px-6 py-8 sm:py-10 sm:pl-10 sm:pr-12 md:pl-44">
           <div>
-            <h2 className="font-display text-[30px] font-semibold leading-tight">Готовы раскрыть дело?</h2>
-            <Scribble className="h-3 w-72" />
+            <h2 className="font-display text-[26px] font-semibold leading-tight sm:text-[30px]">Готовы раскрыть дело?</h2>
+            <Scribble className="h-3 w-56 sm:w-72" />
             <p className="mt-2 text-[16px]">Проверьте свой SQL и почувствуйте себя детективом.</p>
           </div>
-          <Link href={start} className="btn !rounded-xl !px-7 !py-4 !text-[17px]">
+          <Link href={start} className="btn w-full justify-center !rounded-xl !px-7 !py-4 !text-[17px] sm:w-auto">
             <Play size={19} weight="fill" /> Начать расследование
           </Link>
         </div>

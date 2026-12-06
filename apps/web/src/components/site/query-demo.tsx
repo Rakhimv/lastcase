@@ -19,7 +19,7 @@ export function QueryDemo({ slug }: { slug: string }) {
       <div className="overflow-hidden rounded-lg bg-editor shadow-[0_10px_22px_-8px_rgba(0,0,0,.7)]">
         <div className="flex items-center gap-2.5 bg-editor-head px-4 py-2.5 text-white">
           <Database size={20} weight="fill" />
-          <span className="font-display text-[15px] font-bold">SQL-запрос</span>
+          <span className="whitespace-nowrap font-display text-[15px] font-bold">SQL-запрос</span>
           <button onClick={() => start(async () => setResult(await runQuery(slug, SQL)))} disabled={running} className="btn ml-auto">
             {running ? <CircleNotch size={14} weight="bold" className="animate-spin" /> : <Play size={14} weight="fill" />}
             Выполнить

@@ -10,7 +10,7 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
       <LensBackground src="/assets/bg-wall.webp" />
 
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#100c0b]/90 backdrop-blur">
-        <div className="relative mx-auto flex h-[64px] w-full max-w-6xl md:h-[76px] items-center justify-between gap-4 px-6">
+        <div className="relative mx-auto flex h-[64px] w-full max-w-6xl md:h-[76px] items-center justify-between gap-4 px-4 sm:px-6">
           <Link href="/" aria-label="LastCase — главная">
             <Image src="/assets/logo-wide.webp" alt="LastCase" width={737} height={200} priority className="h-10 w-auto md:h-[50px]" />
           </Link>
@@ -27,11 +27,13 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
       <main className="flex-1">{children}</main>
 
       <footer className="border-t border-white/10 bg-[#100c0b]/90">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-10 gap-y-3 px-6 py-4 text-sm text-[#f4ead8]/75">
-          <Image src="/assets/logo-wide.webp" alt="" width={737} height={200} className="h-9 w-auto" />
-          <Link href="/#how" className="hover:text-white">Как играть</Link>
-          <Link href="/cases" className="hover:text-white">Дела</Link>
-          <Link href="/#authors" className="hover:text-white">Для авторов</Link>
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-5 text-sm text-[#f4ead8]/75 sm:flex-row sm:items-center sm:gap-10 sm:px-6 sm:py-4">
+          <Image src="/assets/logo-wide.webp" alt="" width={737} height={200} className="h-9 w-auto self-start sm:self-auto" />
+          <div className="flex gap-6 sm:gap-10">
+            <Link href="/#how" className="hover:text-white">Как играть</Link>
+            <Link href="/cases" className="hover:text-white">Дела</Link>
+            <Link href="/#authors" className="hover:text-white">Для авторов</Link>
+          </div>
         </div>
       </footer>
     </div>
