@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { AccountCard } from "@/components/account-card";
 import { getCurrentUser } from "@/lib/auth-session";
 import { logoutAction } from "./actions";
+import { ChangePasswordForm } from "./change-password-form";
 
 async function ProfileDetails() {
   const user = await getCurrentUser();
@@ -18,6 +19,8 @@ async function ProfileDetails() {
         <dt className="mb-1 text-sm text-ink-soft">Электронная почта</dt>
         <dd className="break-all text-lg font-bold">{user.email}</dd>
       </dl>
+
+      <ChangePasswordForm />
 
       <Link
         href="/cases"
