@@ -1,5 +1,7 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import { AccountCard } from "@/components/account-card";
 import { getCurrentUser } from "@/lib/auth-session";
 import { logoutAction } from "./actions";
 
@@ -11,29 +13,38 @@ async function ProfileDetails() {
   }
 
   return (
-  <>
-    <p>Вы вошли как {user.email}</p>
+    <>
+      <dl className="border-y border-paper-line py-5">
+        <dt className="mb-1 text-sm text-ink-soft">Электронная почта</dt>
+        <dd className="break-all text-lg font-bold">{user.email}</dd>
+      </dl>
 
-    <form action={logoutAction} className="mt-6">
-      <button
-        type="submit"
-        className="rounded border px-4 py-2"
+      <Link
+        href="/cases"
+        className="btn mt-7 min-h-12 w-full justify-center"
       >
-        Выйти
-      </button>
-    </form>
-  </>
-);
+        Перейти к делам
+      </Link>
+
+      <form action={logoutAction} className="mt-4 text-center">
+        <button
+          type="submit"
+          className="min-h-11 px-3 text-sm font-medium text-ink-soft underline
+                     underline-offset-4 hover:text-red-deep focus-visible:text-red-deep"
+        >
+          Выйти из аккаунта
+        </button>
+      </form>
+    </>
+  );
 }
 
 export default function ProfilePage() {
   return (
-    <main className="mx-auto max-w-md px-6 py-16">
-      <h1 className="mb-6 text-3xl font-bold">Мой профиль</h1>
-
-      <Suspense fallback={<p>Проверяем сессию…</p>}>
+    <AccountCard title="Мой профиль">
+      <Suspense fallback={<p role="status">Загружаем профиль…</p>}>
         <ProfileDetails />
       </Suspense>
-    </main>
+    </AccountCard>
   );
 }

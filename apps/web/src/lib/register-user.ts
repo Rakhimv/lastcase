@@ -11,8 +11,8 @@ export async function registerUser(email: string, password: string) {
     return { ok: false, message: "Введите корректный email." } as const;
   }
 
-  if (password.length < 15 || password.length > 128) {
-    return { ok: false, message: "Введите пароль длиной от 15 до 128 символов." } as const;
+  if (password.length < 8 || password.length > 128) {
+    return { ok: false, message: "Введите пароль длиной от 8 до 128 символов." } as const;
   }
 
   const passwordHash = await hashPassword(password);
