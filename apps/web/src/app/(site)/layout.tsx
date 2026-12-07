@@ -15,9 +15,18 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
             <Image src="/assets/logo-wide.webp" alt="LastCase" width={737} height={200} priority className="h-[50px] w-auto" />
           </Link>
           <SiteNav />
-          <Link href="/cases" className="btn">
-            <Play size={15} weight="fill" /> Играть
-          </Link>
+          <div className="flex shrink-0 items-center gap-3 sm:gap-5">
+            <Link
+              href="/profile"
+              className="text-sm font-semibold text-[#f4ead8] hover:text-white hover:underline"
+            >
+              Аккаунт
+            </Link>
+
+            <Link href="/cases" className="btn">
+              <Play size={15} weight="fill" /> Играть
+            </Link>
+          </div>
         </div>
       </header>
 
