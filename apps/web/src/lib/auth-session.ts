@@ -39,8 +39,9 @@ export async function getCurrentUser() {
   const result = await getMetaPool().query<{
     id: string;
     email: string;
+    role: "player" | "author" | "admin";
   }>(
-    `SELECT u.id, u.email
+    `SELECT u.id, u.email, u.role
      FROM auth_sessions AS s
      JOIN users AS u ON u.id = s.user_id
      WHERE s.token_hash = $1

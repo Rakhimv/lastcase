@@ -1,0 +1,6 @@
+BEGIN;
+
+ALTER TABLE cases
+    ADD COLUMN brief text NOT NULL DEFAULT '';
+
+COMMIT;
