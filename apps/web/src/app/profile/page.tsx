@@ -7,6 +7,7 @@ import { logoutAction } from "./actions";
 import { ChangePasswordForm } from "./change-password-form";
 import { getMetaPool } from "@/lib/meta-db";
 import { DeleteDraft } from "../author/cases/delete-draft";
+import { ReturnToDraft } from "./return-to-draft";
 
 async function ProfileDetails() {
   const user = await getCurrentUser();
@@ -17,17 +18,19 @@ async function ProfileDetails() {
 
   const canCreateCases = user.role === "author" || user.role === "admin";
 
-  const drafts = canCreateCases
+  const ownCases = canCreateCases
     ? (
-      await getMetaPool().query<{ id: string; title: string }>(
-        `SELECT id, title
+      await getMetaPool().query<{ id: string; title: string; status: "draft" | "published" }>(
+        `SELECT id, title, status
          FROM cases
-         WHERE author_id = $1 AND status = 'draft'
+         WHERE author_id = $1 AND status IN ('draft', 'published')
          ORDER BY created_at DESC, id`,
         [user.id],
       )
     ).rows
     : [];
+  const drafts = ownCases.filter(item => item.status === "draft");
+  const published = ownCases.filter(item => item.status === "published");
 
   return (
     <>
@@ -66,6 +69,26 @@ async function ProfileDetails() {
           >
             Создать дело
           </Link>
+        </section>
+      )}
+
+      {canCreateCases && (
+        <section className="border-b border-paper-line py-5">
+          <h2 className="text-xl font-bold">Мои опубликованные дела</h2>
+          {published.length === 0 ? (
+            <p className="mt-3 text-sm text-ink-soft">Вы пока не опубликовали ни одного дела.</p>
+          ) : (
+            <ul className="mt-3 grid gap-3">
+              {published.map(item => (
+                <li key={item.id}>
+                  <Link href={`/case/${item.id}`} className="break-words font-semibold underline underline-offset-4 hover:text-red-deep">
+                    {item.title}
+                  </Link>
+                  <ReturnToDraft id={item.id} title={item.title} />
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
 

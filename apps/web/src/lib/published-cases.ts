@@ -8,12 +8,12 @@ type PublishedRow = {
   id: string;
   title: string;
   brief: string;
-  has_cover: boolean;
+  cover_version: string | null;
   dataset_slug: string;
   stage_count: number;
 };
 
-const cardColumns = `id, title, brief, cover_webp IS NOT NULL AS has_cover,
+const cardColumns = `id, title, brief, CASE WHEN cover_webp IS NOT NULL THEN xmin::text END AS cover_version,
   dataset_slug, jsonb_array_length(published_stages) AS stage_count`;
 
 const customDefaults = { difficulty: 3, topics: ["SELECT"], estimatedMinutes: 15 } as const;
@@ -25,7 +25,7 @@ function publishedCard(row: PublishedRow, dataset?: CaseManifest): CaseCard {
     title: row.title,
     brief: row.brief,
     tagline: row.brief,
-    coverImage: row.has_cover ? `/covers/${row.id}` : undefined,
+    coverImage: row.cover_version ? `/covers/${row.id}?v=${row.cover_version}` : undefined,
     difficulty: dataset?.difficulty ?? customDefaults.difficulty,
     topics: dataset?.topics ?? [...customDefaults.topics],
     estimatedMinutes: dataset?.estimatedMinutes ?? customDefaults.estimatedMinutes,

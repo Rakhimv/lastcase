@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { createHash } from "node:crypto";
+import Link from "next/link";
 import Loading from "../loading";
 import { DeleteDraft } from "../delete-draft";
 import { CoverForm, PublishForm } from "./publication-forms";
@@ -39,8 +40,8 @@ async function DraftEditor({ params }: CasePageProps) {
     const { id } = await params;
     if (!caseIdPattern.test(id)) notFound();
 
-    const result = await getMetaPool().query<{ title: string; brief: string; cover_webp: Buffer | null; custom_tables: Record<string, ImportedTable> }>(
-        `SELECT title, brief, cover_webp, custom_tables
+    const result = await getMetaPool().query<{ title: string; brief: string; cover_webp: Buffer | null; dataset_slug: string | null; custom_tables: Record<string, ImportedTable> }>(
+        `SELECT title, brief, cover_webp, custom_tables, dataset_slug
         FROM cases
         WHERE id = $1 AND author_id = $2 AND status = 'draft'`,
         [id, user.id],
@@ -79,7 +80,8 @@ async function DraftEditor({ params }: CasePageProps) {
 
     return (
         <AccountCard title={draft.title}>
-            <div className="mb-3 flex justify-end">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <Link href="/profile" className="btn min-h-11">Выйти из редактора</Link>
                 <DeleteDraft id={id} title={draft.title} />
             </div>
             <CaseTitleForm draft={{ id, title: draft.title }} />
@@ -141,7 +143,7 @@ async function DraftEditor({ params }: CasePageProps) {
                     <StageForm caseId={id} />
                 </details>
             </section>
-            <PublishForm id={id} hasTables={Object.keys(draft.custom_tables).length > 0}
+            <PublishForm id={id} hasTables={Object.keys(draft.custom_tables).length > 0} previousDataset={draft.dataset_slug}
                 datasets={getCases().map(({ slug, title }) => ({ slug, title }))} />
         </AccountCard>
     );

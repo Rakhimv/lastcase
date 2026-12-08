@@ -97,6 +97,21 @@ const stageSnapshot = `SELECT jsonb_agg(jsonb_build_object(
       'icon', s.evidence_icon, 'image', s.evidence_image))
   ) ORDER BY s.position) FROM stages s WHERE s.case_id = c.id`;
 
+export async function returnToDraft(id: string): Promise<string> {
+  const user = await currentAuthor();
+  if (!user) return "Для доработки нужна роль автора.";
+  const result = await getMetaPool().query(
+    `UPDATE cases SET status = 'draft', published_stages = NULL
+     WHERE id = $1 AND author_id = $2 AND status = 'published'`, [id, user.id],
+  );
+  if (!result.rowCount) return "Дело недоступно для возврата на доработку.";
+  revalidatePath("/profile");
+  revalidatePath("/cases");
+  revalidatePath(`/case/${id}`);
+  revalidatePath(`/author/cases/${id}`);
+  redirect(`/author/cases/${id}`);
+}
+
 export async function publishCase(id: string, _previous: string, form: FormData) {
   const user = await currentAuthor();
   if (!user) return "Для публикации нужна роль автора.";

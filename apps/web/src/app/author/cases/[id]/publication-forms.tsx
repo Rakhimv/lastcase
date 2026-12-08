@@ -25,7 +25,12 @@ export function CoverForm({ id, preview }: { id: string; preview?: string }) {
   );
 }
 
-export function PublishForm({ id, datasets, hasTables }: { id: string; datasets: { slug: string; title: string }[]; hasTables: boolean }) {
+export function PublishForm({ id, datasets, hasTables, previousDataset }: {
+  id: string;
+  datasets: { slug: string; title: string }[];
+  hasTables: boolean;
+  previousDataset: string | null;
+}) {
   const [message, action, pending] = useActionState(publishCase.bind(null, id), "");
   return (
     <form action={action} className="mt-6 grid gap-3 border-t border-paper-line pt-5">
@@ -33,7 +38,7 @@ export function PublishForm({ id, datasets, hasTables }: { id: string; datasets:
         <details className="draft-panel">
           <summary className="font-semibold">Готовые таблицы</summary>
           <label className="mt-3 grid gap-2">Набор данных
-            <select name="dataset" required defaultValue="" className="rounded border p-2">
+            <select name="dataset" required defaultValue={previousDataset ?? ""} className="rounded border p-2">
               <option value="" disabled>Выберите набор</option>
               {datasets.map(dataset => <option key={dataset.slug} value={dataset.slug}>{dataset.title}</option>)}
             </select>
