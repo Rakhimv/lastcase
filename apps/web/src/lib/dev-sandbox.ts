@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
-import { QUERY_ROW_LIMIT, type CellValue, type QueryResponse } from "@lastcase/shared";
+import { QUERY_ROW_LIMIT, withImportedTables, type ImportedTable, type CellValue, type QueryResponse } from "@lastcase/shared";
 
 /**
  * DEV-песочница: Postgres (PGlite, WASM) прямо в процессе Next.
@@ -42,7 +42,9 @@ const PARSERS = { 20: RAW, 1082: RAW, 1114: RAW, 1184: RAW, 1700: RAW };
 
 const FORBIDDEN = /\b(pg_sleep|pg_read_file|pg_ls_dir|dblink|lo_import|lo_export|copy|set_config)\b|\bpg_catalog\b|\binformation_schema\b/i;
 
-export async function runSandboxQuery(slug: string, sql: string): Promise<QueryResponse> {
+let importedDb: PGlite | undefined;
+
+export async function runSandboxQuery(slug: string, sql: string, tables?: ImportedTable[]): Promise<QueryResponse> {
   const empty = { columns: [], rows: [], rowCount: 0, truncated: false };
   const started = performance.now();
 
@@ -54,13 +56,14 @@ export async function runSandboxQuery(slug: string, sql: string): Promise<QueryR
     return { ...empty, durationMs: 0, error: { code: "FORBIDDEN", message: "Эта функция в песочнице запрещена" } };
   }
 
-  const db = await getDb(slug);
+  const db = tables ? (importedDb ??= new PGlite()) : await getDb(slug);
   try {
     let result!: QueryResponse;
     await db.transaction(async (tx) => {
       await tx.exec("SET TRANSACTION READ ONLY");
       // query() — extended protocol: несколько стейтментов через «;» не пройдут
-      const res = await tx.query<unknown[]>(text, [], { rowMode: "array", parsers: PARSERS });
+      const query = tables ? withImportedTables(text, tables) : { text, values: [] };
+      const res = await tx.query<unknown[]>(query.text, query.values, { rowMode: "array", parsers: PARSERS });
       const rows = res.rows.map((r) =>
         r.map((v): CellValue => (v === null || ["string", "number", "boolean"].includes(typeof v) ? (v as CellValue) : JSON.stringify(v))),
       );

@@ -118,7 +118,7 @@ export type CheckResult = { ok: true; sql: string } | { ok: false; error: string
  * Проверяет запрос игрока и возвращает ровно текст одного SELECT —
  * без завершающей «;» и хвостовых комментариев (иначе DECLARE CURSOR … FOR ломается).
  */
-export async function checkStatement(sql: string, caseSlug: string): Promise<CheckResult> {
+export async function checkStatement(sql: string, caseSlug: string | null): Promise<CheckResult> {
     let tree: Awaited<ReturnType<typeof parse>>
     try {
         tree = await parse(sql)
@@ -136,7 +136,7 @@ export async function checkStatement(sql: string, caseSlug: string): Promise<Che
         return { ok: false, error: 'Разрешены только запросы SELECT' }
     }
 
-    const error = checkNode(statement, `case_${caseSlug}`)
+    const error = checkNode(statement, caseSlug === null ? '' : `case_${caseSlug}`)
     if (error !== null) return { ok: false, error }
 
     // stmt_location/stmt_len — в байтах UTF-8, а не в символах JS

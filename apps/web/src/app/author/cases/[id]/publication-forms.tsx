@@ -25,16 +25,19 @@ export function CoverForm({ id, preview }: { id: string; preview?: string }) {
   );
 }
 
-export function PublishForm({ id, datasets }: { id: string; datasets: { slug: string; title: string }[] }) {
+export function PublishForm({ id, datasets, hasTables }: { id: string; datasets: { slug: string; title: string }[]; hasTables: boolean }) {
   const [message, action, pending] = useActionState(publishCase.bind(null, id), "");
   return (
     <form action={action} className="mt-6 grid gap-3 border-t border-paper-line pt-5">
-      <label className="grid gap-2 font-semibold">Набор данных для SQL-запросов
-        <select name="dataset" required defaultValue="" className="rounded border p-2">
-          <option value="" disabled>Выберите набор</option>
-          {datasets.map(dataset => <option key={dataset.slug} value={dataset.slug}>{dataset.title}</option>)}
-        </select>
-      </label>
+      {!hasTables && (
+        <label className="grid gap-2 font-semibold">Готовые таблицы для дела
+          <select name="dataset" required defaultValue="" className="rounded border p-2">
+            <option value="" disabled>Выберите набор</option>
+            {datasets.map(dataset => <option key={dataset.slug} value={dataset.slug}>{dataset.title}</option>)}
+          </select>
+          <span className="text-sm font-normal">Можно также добавить свои таблицы выше.</span>
+        </label>
+      )}
       <p className="text-sm">Сохраните изменения перед публикацией. После проверки решений дело появится в каталоге, и редактирование закроется.</p>
       <button className="btn" disabled={pending}>{pending ? "Проверяем решения…" : "Опубликовать дело"}</button>
       <p role="status" className="text-sm empty:hidden">{message}</p>

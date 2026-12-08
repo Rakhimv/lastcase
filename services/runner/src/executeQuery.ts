@@ -1,5 +1,5 @@
 import pg from 'pg'
-import type { CellValue, QueryColumn } from '@lastcase/shared'
+import { withImportedTables, type ImportedTable, type CellValue, type QueryColumn } from '@lastcase/shared'
 
 export const MAX_ROWS = 500
 
@@ -33,14 +33,14 @@ export type ExecuteResult = {
 }
 
 /** null — схемы кейса нет (или у игрока нет к ней доступа) */
-export async function executeQuery(pool: pg.Pool, caseSlug: string, sql: string): Promise<ExecuteResult | null> {
+export async function executeQuery(pool: pg.Pool, caseSlug: string, sql: string, tables?: ImportedTable[]): Promise<ExecuteResult | null> {
     const client = await pool.connect()
     let discardConnection = false
 
     try {
         await client.query('BEGIN READ ONLY')
 
-        const schema = `case_${caseSlug}`
+        const schema = tables ? 'pg_catalog' : `case_${caseSlug}`
         await client.query(`SET LOCAL search_path = ${pg.escapeIdentifier(schema)}`)
 
         const schemaResult = await client.query('SELECT current_schema() AS name')
@@ -53,8 +53,10 @@ export async function executeQuery(pool: pg.Pool, caseSlug: string, sql: string)
         // курсор + FETCH MAX_ROWS+1: огромная выборка не выгружается целиком
         // extended-протокол: Postgres сам отклонит несколько команд в одной строке
         // (queryMode есть в pg, но пока нет в @types/pg)
+        const query = tables ? withImportedTables(sql, tables) : { text: sql, values: [] }
         await client.query({
-            text: `DECLARE player_result NO SCROLL CURSOR FOR ${sql}`,
+            text: `DECLARE player_result NO SCROLL CURSOR FOR ${query.text}`,
+            values: query.values,
             queryMode: 'extended',
         } as pg.QueryConfig)
 

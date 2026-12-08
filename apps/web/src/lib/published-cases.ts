@@ -1,4 +1,4 @@
-import type { CaseManifest, CaseStage } from "@lastcase/shared";
+import type { CaseManifest, CaseStage, SchemaTable } from "@lastcase/shared";
 import { getCase, type CaseCard } from "./cases";
 import { getMetaPool } from "./meta-db";
 
@@ -16,7 +16,9 @@ type PublishedRow = {
 const cardColumns = `id, title, brief, cover_webp IS NOT NULL AS has_cover,
   dataset_slug, jsonb_array_length(published_stages) AS stage_count`;
 
-function publishedCard(row: PublishedRow, dataset: CaseManifest): CaseCard {
+const customDefaults = { difficulty: 3, topics: ["SELECT"], estimatedMinutes: 15 } as const;
+
+function publishedCard(row: PublishedRow, dataset?: CaseManifest): CaseCard {
   return {
     slug: row.id,
     caseNumber: row.id.slice(0, 8).toUpperCase(),
@@ -24,9 +26,9 @@ function publishedCard(row: PublishedRow, dataset: CaseManifest): CaseCard {
     brief: row.brief,
     tagline: row.brief,
     coverImage: row.has_cover ? `/covers/${row.id}` : undefined,
-    difficulty: dataset.difficulty,
-    topics: dataset.topics,
-    estimatedMinutes: dataset.estimatedMinutes,
+    difficulty: dataset?.difficulty ?? customDefaults.difficulty,
+    topics: dataset?.topics ?? [...customDefaults.topics],
+    estimatedMinutes: dataset?.estimatedMinutes ?? customDefaults.estimatedMinutes,
     stageCount: row.stage_count,
   };
 }
@@ -39,7 +41,7 @@ export async function getPublishedCards(): Promise<CaseCard[]> {
   );
   return rows.flatMap(row => {
     const dataset = getCase(row.dataset_slug);
-    return dataset ? [publishedCard(row, dataset)] : [];
+    return dataset || row.dataset_slug === "custom" ? [publishedCard(row, dataset)] : [];
   });
 }
 
@@ -48,18 +50,20 @@ export async function getPlayableCase(slug: string) {
   if (builtIn) return { manifest: builtIn, datasetSlug: slug };
   if (!caseIdPattern.test(slug) || !process.env.META_POSTGRES_PASSWORD) return;
 
-  const { rows: [row] } = await getMetaPool().query<PublishedRow & { published_stages: CaseStage[] }>(
-    `SELECT ${cardColumns}, published_stages FROM cases
+  const { rows: [row] } = await getMetaPool().query<PublishedRow & { published_stages: CaseStage[]; custom_schema: SchemaTable[] }>(
+    `SELECT ${cardColumns}, published_stages,
+       (SELECT jsonb_agg(jsonb_build_object('name', key, 'columns', value->'columns', 'description', '') ORDER BY key)
+        FROM jsonb_each(custom_tables)) AS custom_schema FROM cases
      WHERE id = $1 AND status = 'published' AND published_stages IS NOT NULL`, [slug],
   );
   if (!row) return;
   const dataset = getCase(row.dataset_slug);
-  if (!dataset) return;
+  if (!dataset && row.dataset_slug !== "custom") return;
   const manifest: CaseManifest = {
     ...publishedCard(row, dataset),
-    schema: dataset.schema,
+    schema: dataset?.schema ?? row.custom_schema,
     goal: row.published_stages[row.published_stages.length - 1].question,
     stages: row.published_stages,
   };
-  return { manifest, datasetSlug: dataset.slug };
+  return { manifest, datasetSlug: dataset?.slug ?? row.id };
 }

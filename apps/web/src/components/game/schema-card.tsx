@@ -52,7 +52,7 @@ export function SchemaCard({
             <li key={t.name} className={`overflow-hidden rounded-md border transition ${isOpen ? "border-paper-line bg-white/[.04]" : "border-transparent"}`}>
               <button
                 onClick={() => setOpen(isOpen ? null : t.name)}
-                onDoubleClick={() => onInsert(`SELECT *\nFROM ${t.name}\nLIMIT 20;`)}
+                onDoubleClick={() => onInsert(`SELECT *\nFROM "${t.name}"\nLIMIT 20;`)}
                 title="Двойной клик — вставить в запрос"
                 className={`flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-[13.5px] transition ${
                   isOpen ? "font-bold text-red" : "hover:bg-white/5"
@@ -79,7 +79,7 @@ export function SchemaCard({
                     ))}
                   </ul>
                   <button
-                    onClick={() => onInsert(`SELECT *\nFROM ${t.name}\nLIMIT 20;`)}
+                    onClick={() => onInsert(`SELECT *\nFROM "${t.name}"\nLIMIT 20;`)}
                     className="btn btn-sm mt-2"
                   >
                     Вставить в запрос

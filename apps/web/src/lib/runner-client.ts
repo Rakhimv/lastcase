@@ -1,4 +1,4 @@
-import type { QueryResponse } from "@lastcase/shared";
+import type { ImportedTable, QueryResponse } from "@lastcase/shared";
 
 /**
  * Клиент services/runner (POST /query). Вызывается только с сервера.
@@ -9,6 +9,7 @@ export async function runOnRunner(
   caseSlug: string,
   sql: string,
   playerId: string,
+  tables?: ImportedTable[],
 ): Promise<QueryResponse> {
   const fail = (code: string, message: string): QueryResponse => ({
     columns: [], rows: [], rowCount: 0, truncated: false, durationMs: 0, error: { code, message },
@@ -19,7 +20,7 @@ export async function runOnRunner(
       method: "POST",
       // по x-player-id runner считает лимит частоты для каждого игрока отдельно
       headers: { "Content-Type": "application/json", "x-player-id": playerId },
-      body: JSON.stringify({ caseSlug, sql }),
+      body: JSON.stringify({ caseSlug, sql, tables }),
       signal: AbortSignal.timeout(8000),
       cache: "no-store",
     });

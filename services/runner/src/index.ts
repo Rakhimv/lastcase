@@ -71,23 +71,39 @@ app.post<{ Body: QueryRequest; Reply: QueryResponse }>('/query', {
           pattern: '^[a-z0-9]+(?:[-_][a-z0-9]+)*$',
         },
         sql: { type: 'string', minLength: 1, maxLength: 10_000 },
+        tables: {
+          type: 'array', minItems: 1, maxItems: 12, items: {
+            type: 'object', required: ['name', 'columns', 'rows'], properties: {
+              name: { type: 'string', pattern: '^(?!pg_)[a-z][a-z0-9_]{0,62}$' },
+              columns: { type: 'array', minItems: 1, maxItems: 32, items: {
+                type: 'object', required: ['name', 'type'], properties: {
+                  name: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,62}$' },
+                  type: { enum: ['text', 'numeric'] },
+                },
+              } },
+              rows: { type: 'array', maxItems: 10000, items: {
+                type: 'array', maxItems: 32, items: { type: ['string', 'null'] },
+              } },
+            },
+          },
+        },
       },
     },
   },
 }, async (request, reply) => {
-  const { caseSlug, sql } = request.body
+  const { caseSlug, sql, tables } = request.body
   const started = performance.now()
 
   request.log.info({ caseSlug, sqlLength: sql.length }, 'Query received')
 
-  const checked = await checkStatement(sql, caseSlug)
+  const checked = await checkStatement(sql, tables ? null : caseSlug)
 
   if (!checked.ok) {
     return reply.code(400).send(result(started, { code: 'FORBIDDEN', message: checked.error }))
   }
 
   try {
-    const data = await executeQuery(pool, caseSlug, checked.sql)
+    const data = await executeQuery(pool, caseSlug, checked.sql, tables)
 
     if (data === null) {
       return reply.code(404).send(result(started, { code: 'NOT_FOUND', message: 'Дело не найдено' }))

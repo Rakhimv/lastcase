@@ -56,7 +56,7 @@ export function CaseScreen({ data, datasetSlug }: { data: PublicCase; datasetSlu
   // вкладки редактора: несколько запросов рядом, переживают перезагрузку
   const firstTabs = useMemo<SqlTabs>(
     () => ({ active: 1, list: [{ id: 1, sql: `SELECT *
-FROM ${data.schema[0]?.name ?? "..."}
+FROM "${data.schema[0]?.name ?? "..."}"
 LIMIT 10;` }] }),
     [data.schema],
   );

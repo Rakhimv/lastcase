@@ -1,36 +1,22 @@
 "use server";
 
-import { isCorrectAnswer, type Evidence, type QueryResponse } from "@lastcase/shared";
-import { cookies } from "next/headers";
-import { getPlayableCase } from "@/lib/published-cases";
-import { runOnRunner } from "@/lib/runner-client";
+import { isCorrectAnswer, type Evidence, type ImportedTable, type QueryResponse } from "@lastcase/shared";
+import { getMetaPool } from "@/lib/meta-db";
+import { caseIdPattern, getPlayableCase } from "@/lib/published-cases";
+import { queryDataset } from "@/lib/query-dataset";
 
 // TODO: ответы и подсказки переедут в мета-API, контракт оставить тем же
 
 export async function runQuery(slug: string, sql: string): Promise<QueryResponse> {
-  if (sql.length > 10_000) {
-    return {
-      columns: [], rows: [], rowCount: 0, truncated: false, durationMs: 0,
-      error: { code: "TOO_LONG", message: "Запрос слишком длинный" },
-    };
+  if (caseIdPattern.test(slug)) {
+    const { rows: [dataset] } = await getMetaPool().query<{ custom_tables: Record<string, ImportedTable> }>(
+      "SELECT custom_tables FROM cases WHERE id = $1 AND dataset_slug = 'custom' AND status = 'published'", [slug],
+    );
+    if (!dataset) return { columns: [], rows: [], rowCount: 0, truncated: false, durationMs: 0,
+      error: { code: "NOT_FOUND", message: "Дело недоступно" } };
+    return queryDataset(slug, sql, Object.values(dataset.custom_tables));
   }
-  // Есть RUNNER_URL — настоящая песочница (services/runner + Postgres в Docker).
-  // Нет — dev-песочница на PGlite, чтобы фронт работал без Docker.
-  const runnerUrl = process.env.RUNNER_URL;
-  if (runnerUrl) return runOnRunner(runnerUrl, slug, sql, await playerId());
-  const { runSandboxQuery } = await import("@/lib/dev-sandbox");
-  return runSandboxQuery(slug, sql);
-}
-
-/** Анонимный id игрока до появления авторизации — для лимитов runner'а */
-async function playerId(): Promise<string> {
-  const jar = await cookies();
-  let id = jar.get("lc_pid")?.value;
-  if (!id) {
-    id = crypto.randomUUID();
-    jar.set("lc_pid", id, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
-  }
-  return id;
+  return queryDataset(slug, sql);
 }
 
 export type AnswerResult = { correct: true; evidence: Evidence } | { correct: false };

@@ -3,16 +3,48 @@
 import sharp from "sharp";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { isCorrectAnswer, type CaseStage } from "@lastcase/shared";
+import { isCorrectAnswer, MAX_DATASET_BYTES, type ImportedTable, type CaseStage } from "@lastcase/shared";
+import { parseTable } from "@/lib/import-table";
 import { getCurrentUser } from "@/lib/auth-session";
 import { getCase } from "@/lib/cases";
 import { getMetaPool } from "@/lib/meta-db";
-import { runQuery } from "@/app/(game)/case/[slug]/actions";
+import { queryDataset } from "@/lib/query-dataset";
 
 async function currentAuthor() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   return user.role === "author" || user.role === "admin" ? user : null;
+}
+
+export async function importTable(id: string, _previous: string, form: FormData) {
+  const user = await currentAuthor();
+  if (!user) return "Для импорта нужна роль автора.";
+  const file = form.get("file");
+  const pasted = String(form.get("csv") ?? "");
+  let table: ImportedTable;
+  try {
+    let csv = pasted;
+    if (file instanceof File && file.size) {
+      if (pasted.trim()) return "Выберите один источник: файл или текст CSV.";
+      if (file.size > MAX_DATASET_BYTES) return "Файл превышает 512 КиБ.";
+      csv = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+    }
+    if (!csv.trim()) return "Выберите файл или вставьте CSV.";
+    if (Buffer.byteLength(csv) > MAX_DATASET_BYTES) return "Таблица превышает 512 КиБ.";
+    table = parseTable(String(form.get("name") ?? "").trim(), csv, String(form.get("delimiter")));
+  } catch (error) {
+    return error instanceof TypeError ? "Сохраните CSV в UTF-8." : (error as Error).message;
+  }
+  const result = await getMetaPool().query(
+    `UPDATE cases SET custom_tables = custom_tables || $3::jsonb
+     WHERE id = $1 AND author_id = $2 AND status = 'draft'
+       AND (custom_tables ? $4 OR (SELECT count(*) FROM jsonb_object_keys(custom_tables)) < 12)
+       AND octet_length((custom_tables || $3::jsonb)::text) <= $5`,
+    [id, user.id, JSON.stringify({ [table.name]: table }), table.name, MAX_DATASET_BYTES],
+  );
+  if (!result.rowCount) return "Черновик недоступен или превышен лимит набора: 12 таблиц и 512 КиБ.";
+  revalidatePath(`/author/cases/${id}`);
+  return `Таблица ${table.name} сохранена. Строк: ${table.rows.length}.`;
 }
 
 export async function saveCover(id: string, _previous: string, form: FormData) {
@@ -53,14 +85,16 @@ const stageSnapshot = `SELECT jsonb_agg(jsonb_build_object(
 export async function publishCase(id: string, _previous: string, form: FormData) {
   const user = await currentAuthor();
   if (!user) return "Для публикации нужна роль автора.";
-  const slug = form.get("dataset");
-  if (typeof slug !== "string" || !getCase(slug)) return "Выберите набор SQL-данных.";
   const pool = getMetaPool();
-  const { rows: [draft] } = await pool.query<{ brief: string; stages: CaseStage[] | null }>(
-    `SELECT brief, (${stageSnapshot}) AS stages FROM cases c
+  const { rows: [draft] } = await pool.query<{ brief: string; stages: CaseStage[] | null; custom_tables: Record<string, ImportedTable> }>(
+    `SELECT brief, custom_tables, (${stageSnapshot}) AS stages FROM cases c
      WHERE c.id = $1 AND c.author_id = $2 AND c.status = 'draft'`, [id, user.id],
   );
   if (!draft) return "Черновик недоступен.";
+  const imported = Object.values(draft.custom_tables);
+  const tables = imported.length ? imported : undefined;
+  const slug = tables ? "custom" : form.get("dataset");
+  if (typeof slug !== "string" || (!tables && !getCase(slug))) return "Добавьте свои таблицы или выберите готовый набор.";
   if (!draft.brief.trim()) return "Сохраните фабулу перед публикацией.";
   if (!draft.stages?.length) return "Добавьте хотя бы один этап.";
   for (const stage of draft.stages) {
@@ -70,7 +104,11 @@ export async function publishCase(id: string, _previous: string, form: FormData)
     if (!stage.question.trim() || !stage.answer.trim() || !stage.referenceSql.trim()) {
       return `Этап «${stage.title}»: сохраните вопрос, ответ и эталонный SQL-запрос.`;
     }
-    const result = await runQuery(slug, stage.referenceSql);
+    let result = await queryDataset(slug, stage.referenceSql, tables);
+    if (result.error?.code === "RATE_LIMIT") {
+      await new Promise(resolve => setTimeout(resolve, 1050));
+      result = await queryDataset(slug, stage.referenceSql, tables);
+    }
     if (result.error) return `Этап «${stage.title}»: ${result.error.message}`;
     const value = result.rows[0]?.[0];
     if (result.rowCount !== 1 || value == null || !isCorrectAnswer(stage, String(value))) {
@@ -80,8 +118,9 @@ export async function publishCase(id: string, _previous: string, form: FormData)
   const saved = await pool.query(
     `UPDATE cases c SET status = 'published', dataset_slug = $3, published_stages = $4::jsonb
      WHERE c.id = $1 AND c.author_id = $2 AND c.status = 'draft'
-       AND c.brief = $5 AND (${stageSnapshot}) = $4::jsonb`,
-    [id, user.id, slug, JSON.stringify(draft.stages), draft.brief],
+       AND c.brief = $5 AND (${stageSnapshot}) = $4::jsonb
+       AND custom_tables = $6::jsonb`,
+    [id, user.id, slug, JSON.stringify(draft.stages), draft.brief, JSON.stringify(draft.custom_tables)],
   );
   if (!saved.rowCount) return "Черновик изменился. Обновите страницу и повторите публикацию.";
   revalidatePath("/profile");

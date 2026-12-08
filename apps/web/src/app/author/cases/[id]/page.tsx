@@ -2,6 +2,8 @@ import { Suspense } from "react";
 import Loading from "../loading";
 import { DeleteDraft } from "../delete-draft";
 import { CoverForm, PublishForm } from "./publication-forms";
+import { TableForm } from "./table-form";
+import type { ImportedTable } from "@lastcase/shared";
 import { getCases } from "@/lib/cases";
 import { caseIdPattern } from "@/lib/published-cases";
 import { notFound, redirect } from "next/navigation";
@@ -36,8 +38,8 @@ async function DraftEditor({ params }: CasePageProps) {
     const { id } = await params;
     if (!caseIdPattern.test(id)) notFound();
 
-    const result = await getMetaPool().query<{ title: string; brief: string; cover_webp: Buffer | null }>(
-        `SELECT title, brief, cover_webp
+    const result = await getMetaPool().query<{ title: string; brief: string; cover_webp: Buffer | null; custom_tables: Record<string, ImportedTable> }>(
+        `SELECT title, brief, cover_webp, custom_tables
         FROM cases
         WHERE id = $1 AND author_id = $2 AND status = 'draft'`,
         [id, user.id],
@@ -83,6 +85,16 @@ async function DraftEditor({ params }: CasePageProps) {
             <CoverForm id={id} preview={draft.cover_webp ? `data:image/webp;base64,${draft.cover_webp.toString("base64")}` : undefined} />
             <BriefForm caseId={id} initialBrief={draft.brief} />
             <section className="mt-6 border-t border-paper-line pt-5">
+                <h2 className="text-xl font-bold">Таблицы дела</h2>
+                {Object.values(draft.custom_tables).map(table => (
+                    <p key={table.name} className="mt-2 break-words text-sm">
+                        <strong>{table.name}</strong> · строк: {table.rows.length}<br />
+                        {table.columns.map(column => `${column.name} (${column.type})`).join(", ")}
+                    </p>
+                ))}
+                <TableForm id={id} />
+            </section>
+            <section className="mt-6 border-t border-paper-line pt-5">
                 <h2 className="text-xl font-bold">Этапы расследования</h2>
 
                 {stages.length > 0 && (
@@ -119,7 +131,8 @@ async function DraftEditor({ params }: CasePageProps) {
 
                 <StageForm caseId={id} />
             </section>
-            <PublishForm id={id} datasets={getCases().map(({ slug, title }) => ({ slug, title }))} />
+            <PublishForm id={id} hasTables={Object.keys(draft.custom_tables).length > 0}
+                datasets={getCases().map(({ slug, title }) => ({ slug, title }))} />
         </AccountCard>
     );
 }
