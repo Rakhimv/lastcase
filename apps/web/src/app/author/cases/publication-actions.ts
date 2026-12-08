@@ -21,6 +21,7 @@ export async function importTable(id: string, _previous: string, form: FormData)
   if (!user) return "Для импорта нужна роль автора.";
   const file = form.get("file");
   const pasted = String(form.get("csv") ?? "");
+  const original = String(form.get("originalName") ?? "");
   let table: ImportedTable;
   try {
     let csv = pasted;
@@ -36,15 +37,29 @@ export async function importTable(id: string, _previous: string, form: FormData)
     return error instanceof TypeError ? "Сохраните CSV в UTF-8." : (error as Error).message;
   }
   const result = await getMetaPool().query(
-    `UPDATE cases SET custom_tables = custom_tables || $3::jsonb
+    `UPDATE cases SET custom_tables = (custom_tables - $6::text) || $3::jsonb
      WHERE id = $1 AND author_id = $2 AND status = 'draft'
-       AND (custom_tables ? $4 OR (SELECT count(*) FROM jsonb_object_keys(custom_tables)) < 12)
-       AND octet_length((custom_tables || $3::jsonb)::text) <= $5`,
-    [id, user.id, JSON.stringify({ [table.name]: table }), table.name, MAX_DATASET_BYTES],
+       AND ($6 = '' OR (custom_tables ? $6 AND ($6 = $4 OR NOT (custom_tables ? $4))))
+       AND ($6 <> '' OR custom_tables ? $4 OR (SELECT count(*) FROM jsonb_object_keys(custom_tables)) < 12)
+       AND octet_length(((custom_tables - $6::text) || $3::jsonb)::text) <= $5`,
+    [id, user.id, JSON.stringify({ [table.name]: table }), table.name, MAX_DATASET_BYTES, original],
   );
-  if (!result.rowCount) return "Черновик недоступен или превышен лимит набора: 12 таблиц и 512 КиБ.";
+  if (!result.rowCount) return "Не удалось сохранить таблицу. Проверьте доступ к черновику, новое имя и лимит набора (12 таблиц, 512 КиБ).";
   revalidatePath(`/author/cases/${id}`);
   return `Таблица ${table.name} сохранена. Строк: ${table.rows.length}.`;
+}
+
+export async function deleteTable(id: string, name: string): Promise<string> {
+  const user = await currentAuthor();
+  if (!user) return "Для удаления нужна роль автора.";
+  const result = await getMetaPool().query(
+    `UPDATE cases SET custom_tables = custom_tables - $3::text
+     WHERE id = $1 AND author_id = $2 AND status = 'draft' AND custom_tables ? $3`,
+    [id, user.id, name],
+  );
+  if (!result.rowCount) return "Таблица недоступна для удаления.";
+  revalidatePath(`/author/cases/${id}`);
+  return "Таблица удалена.";
 }
 
 export async function saveCover(id: string, _previous: string, form: FormData) {

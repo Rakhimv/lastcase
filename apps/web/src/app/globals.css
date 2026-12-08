@@ -460,3 +460,23 @@ input[type="checkbox"] {
   -webkit-mask-image: linear-gradient(to bottom, #000 45%, rgba(0, 0, 0, 0.5) 68%, transparent 90%);
   mask-image: linear-gradient(to bottom, #000 45%, rgba(0, 0, 0, 0.5) 68%, transparent 90%);
 }
+
+.draft-panel > summary {
+  cursor: pointer;
+  padding-block: 0.5rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .draft-panel {
+    interpolate-size: allow-keywords;
+  }
+  .draft-panel::details-content {
+    overflow: clip;
+    block-size: 0;
+    opacity: 0;
+    transition: block-size 180ms ease-out, opacity 150ms ease-out, content-visibility 180ms allow-discrete;
+  }
+  .draft-panel[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+}

@@ -1,8 +1,9 @@
 import { Suspense } from "react";
+import { createHash } from "node:crypto";
 import Loading from "../loading";
 import { DeleteDraft } from "../delete-draft";
 import { CoverForm, PublishForm } from "./publication-forms";
-import { TableForm } from "./table-form";
+import { DeleteTableForm, TableForm } from "./table-form";
 import type { ImportedTable } from "@lastcase/shared";
 import { getCases } from "@/lib/cases";
 import { caseIdPattern } from "@/lib/published-cases";
@@ -84,16 +85,20 @@ async function DraftEditor({ params }: CasePageProps) {
             <CaseTitleForm draft={{ id, title: draft.title }} />
             <CoverForm id={id} preview={draft.cover_webp ? `data:image/webp;base64,${draft.cover_webp.toString("base64")}` : undefined} />
             <BriefForm caseId={id} initialBrief={draft.brief} />
-            <section className="mt-6 border-t border-paper-line pt-5">
-                <h2 className="text-xl font-bold">Таблицы дела</h2>
+            <details className="draft-panel mt-6 border-t border-paper-line pt-5">
+                <summary className="text-xl font-bold">Свои таблицы ({Object.keys(draft.custom_tables).length})</summary>
                 {Object.values(draft.custom_tables).map(table => (
-                    <p key={table.name} className="mt-2 break-words text-sm">
-                        <strong>{table.name}</strong> · строк: {table.rows.length}<br />
-                        {table.columns.map(column => `${column.name} (${column.type})`).join(", ")}
-                    </p>
+                    <details key={table.name} className="draft-panel mt-3">
+                        <summary className="break-words font-semibold">{table.name} · строк: {table.rows.length}</summary>
+                        <TableForm key={createHash("sha256").update(JSON.stringify(table)).digest("hex")} id={id} table={table} />
+                        <DeleteTableForm id={id} name={table.name} />
+                    </details>
                 ))}
-                <TableForm id={id} />
-            </section>
+                <details className="draft-panel mt-3" key={Object.keys(draft.custom_tables).length}>
+                    <summary className="font-semibold">Добавить таблицу</summary>
+                    <TableForm id={id} />
+                </details>
+            </details>
             <section className="mt-6 border-t border-paper-line pt-5">
                 <h2 className="text-xl font-bold">Этапы расследования</h2>
 
@@ -101,35 +106,40 @@ async function DraftEditor({ params }: CasePageProps) {
                     <ol className="mt-3 space-y-3">
                         {stages.map((stage) => (
                             <li key={stage.id}>
-                                <h3 className="font-semibold">
-                                    {stage.position}. {stage.title}
-                                </h3>
+                                <details className="draft-panel">
+                                    <summary className="font-semibold">
+                                        {stage.position}. {stage.title}
+                                    </summary>
 
-                                <StageForm caseId={id} stage={stage} />
+                                    <StageForm caseId={id} stage={stage} />
 
-                                <StageHints caseId={id} stageId={stage.id} hints={stage.hints} />
+                                    <StageHints caseId={id} stageId={stage.id} hints={stage.hints} />
 
-                                <StageSolutionForm
-                                    caseId={id}
-                                    stageId={stage.id}
-                                    answer={stage.answer}
-                                    referenceSql={stage.reference_sql}
-                                />
+                                    <StageSolutionForm
+                                        caseId={id}
+                                        stageId={stage.id}
+                                        answer={stage.answer}
+                                        referenceSql={stage.reference_sql}
+                                    />
 
-                                <StageEvidenceForm
-                                    caseId={id}
-                                    stageId={stage.id}
-                                    title={stage.evidence_title}
-                                    description={stage.evidence_description}
-                                    icon={stage.evidence_icon}
-                                    image={stage.evidence_image}
-                                />
+                                    <StageEvidenceForm
+                                        caseId={id}
+                                        stageId={stage.id}
+                                        title={stage.evidence_title}
+                                        description={stage.evidence_description}
+                                        icon={stage.evidence_icon}
+                                        image={stage.evidence_image}
+                                    />
+                                </details>
                             </li>
                         ))}
                     </ol>
                 )}
 
-                <StageForm caseId={id} />
+                <details className="draft-panel mt-4" key={stages.length}>
+                    <summary className="font-semibold">Новый этап</summary>
+                    <StageForm caseId={id} />
+                </details>
             </section>
             <PublishForm id={id} hasTables={Object.keys(draft.custom_tables).length > 0}
                 datasets={getCases().map(({ slug, title }) => ({ slug, title }))} />
