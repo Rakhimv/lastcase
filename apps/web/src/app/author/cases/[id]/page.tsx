@@ -1,6 +1,9 @@
 import { Suspense } from "react";
 import Loading from "../loading";
 import { DeleteDraft } from "../delete-draft";
+import { CoverForm, PublishForm } from "./publication-forms";
+import { getCases } from "@/lib/cases";
+import { caseIdPattern } from "@/lib/published-cases";
 import { notFound, redirect } from "next/navigation";
 import { AccountCard } from "@/components/account-card";
 import { getCurrentUser } from "@/lib/auth-session";
@@ -15,9 +18,6 @@ import { StageEvidenceForm } from "./stage-evidence-form";
 type CasePageProps = {
     params: Promise<{ id: string }>;
 };
-
-const uuidPattern =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function AuthorCasePage({ params }: CasePageProps) {
     return (
@@ -34,10 +34,10 @@ async function DraftEditor({ params }: CasePageProps) {
     if (user.role !== "author" && user.role !== "admin") notFound();
 
     const { id } = await params;
-    if (!uuidPattern.test(id)) notFound();
+    if (!caseIdPattern.test(id)) notFound();
 
-    const result = await getMetaPool().query<{ title: string; brief: string }>(
-        `SELECT title, brief
+    const result = await getMetaPool().query<{ title: string; brief: string; cover_webp: Buffer | null }>(
+        `SELECT title, brief, cover_webp
         FROM cases
         WHERE id = $1 AND author_id = $2 AND status = 'draft'`,
         [id, user.id],
@@ -80,6 +80,7 @@ async function DraftEditor({ params }: CasePageProps) {
                 <DeleteDraft id={id} title={draft.title} />
             </div>
             <CaseTitleForm draft={{ id, title: draft.title }} />
+            <CoverForm id={id} preview={draft.cover_webp ? `data:image/webp;base64,${draft.cover_webp.toString("base64")}` : undefined} />
             <BriefForm caseId={id} initialBrief={draft.brief} />
             <section className="mt-6 border-t border-paper-line pt-5">
                 <h2 className="text-xl font-bold">Этапы расследования</h2>
@@ -118,6 +119,7 @@ async function DraftEditor({ params }: CasePageProps) {
 
                 <StageForm caseId={id} />
             </section>
+            <PublishForm id={id} datasets={getCases().map(({ slug, title }) => ({ slug, title }))} />
         </AccountCard>
     );
 }

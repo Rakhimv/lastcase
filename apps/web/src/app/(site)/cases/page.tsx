@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { getPublishedCards } from "@/lib/published-cases";
 import { Scribble } from "@/components/decor";
 import { PhotoPile } from "@/components/site/photo-pile";
 import { CaseCatalog } from "@/components/site/case-catalog";
@@ -6,6 +9,20 @@ import { getCases, toCaseCard } from "@/lib/cases";
 import { SOON_CASES } from "@/lib/soon-cases";
 
 export const metadata: Metadata = { title: "Дела — LastCase" };
+
+async function Catalog() {
+  await connection();
+  const cards = await getPublishedCards().catch(error => {
+    console.error("Не удалось загрузить опубликованные дела", error);
+    return null;
+  });
+  return (
+    <>
+      {!cards && <p role="status">Авторские дела временно недоступны.</p>}
+      <CaseCatalog cases={[...(cards ?? []), ...getCases().map(toCaseCard)]} soon={SOON_CASES} />
+    </>
+  );
+}
 
 export default function CasesPage() {
   return (
@@ -22,7 +39,9 @@ export default function CasesPage() {
         </div>
         <PhotoPile className="hidden w-[400px] shrink-0 xl:block" />
       </div>
-      <CaseCatalog cases={getCases().map(toCaseCard)} soon={SOON_CASES} />
+      <Suspense fallback={<p role="status">Загружаем дела…</p>}>
+        <Catalog />
+      </Suspense>
     </div>
   );
 }

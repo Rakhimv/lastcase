@@ -263,7 +263,7 @@ function EvidencePolaroid({ e, n }: { e: Evidence; n: number }) {
     <div className="bg-[#f7f2e6] p-2 pb-3">
       <div className="relative grid aspect-[4/3] place-items-center overflow-hidden bg-[#2b2017] text-[#f0e2c6]">
         {e.image ? (
-          <Image src={e.image} alt="" fill sizes="190px" className="pointer-events-none object-cover sepia-[.3]" />
+          <Image src={e.image} unoptimized={/^https?:\/\//i.test(e.image)} alt="" fill sizes="190px" className="pointer-events-none object-cover sepia-[.3]" />
         ) : (
           <Ico size={54} weight="duotone" />
         )}

@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { toPublicCase } from "@lastcase/shared";
 import { CaseScreen } from "@/components/game/case-screen";
-import { getCase, getCases } from "@/lib/cases";
+import { getCases } from "@/lib/cases";
+import { getPlayableCase } from "@/lib/published-cases";
 
 export function generateStaticParams() {
   return getCases().map((c) => ({ slug: c.slug }));
@@ -10,10 +11,10 @@ export function generateStaticParams() {
 
 async function CaseLoader({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const c = getCase(slug);
+  const c = await getPlayableCase(slug);
   if (!c) notFound();
   // на клиент уходят только публичные поля: ответы, эталоны, подсказки и улики остаются на сервере
-  return <CaseScreen data={toPublicCase(c)} />;
+  return <CaseScreen data={toPublicCase(c.manifest)} datasetSlug={c.datasetSlug} />;
 }
 
 export default function CasePage(props: PageProps<"/case/[slug]">) {
