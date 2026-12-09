@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: { serverActions: { bodySizeLimit: "6mb" } },
   transpilePackages: ["@lastcase/shared"],
   // кейсы лежат вне apps/web — кладём их в серверную сборку
   outputFileTracingRoot: path.join(import.meta.dirname, "../.."),

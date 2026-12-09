@@ -5,6 +5,7 @@
 
 /** POST /query */
 export interface QueryRequest {
+  tables?: import("./custom-tables").ImportedTable[];
   caseSlug: string;
   sql: string;
 }

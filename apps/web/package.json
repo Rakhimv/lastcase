@@ -16,16 +16,21 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
     "@electric-sql/pglite": "^0.6.1",
+    "@fontsource/golos-text": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/marck-script": "^5.3.1",
     "@lastcase/shared": "workspace:*",
     "@lezer/highlight": "^1.2.5",
     "@phosphor-icons/react": "^2.1.10",
     "@uiw/react-codemirror": "^4.25.13",
     "@xyflow/react": "^13.0.3",
+    "csv-parse": "^7.0.3",
     "lucide-react": "^1.84.0",
     "next": "16.4.6",
     "pg": "^8.23.1",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "sharp": "0.35.6"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

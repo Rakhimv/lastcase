@@ -39,7 +39,7 @@ type Progress = {
 const EMPTY: Progress = { solved: 0, evidence: [], hints: {}, wrong: 0, queries: 0 };
 const NO_HYPOTHESES: Hypothesis[] = [];
 
-export function CaseScreen({ data }: { data: PublicCase }) {
+export function CaseScreen({ data, datasetSlug }: { data: PublicCase; datasetSlug: string }) {
   const key = (k: string) => `lastcase:${data.slug}:${k}`;
   const [savedProgress, setSavedProgress] = useLocalState<Progress>(key("progress"), EMPTY);
   // старый или неполный прогресс из localStorage дополняем полями по умолчанию
@@ -56,7 +56,7 @@ export function CaseScreen({ data }: { data: PublicCase }) {
   // вкладки редактора: несколько запросов рядом, переживают перезагрузку
   const firstTabs = useMemo<SqlTabs>(
     () => ({ active: 1, list: [{ id: 1, sql: `SELECT *
-FROM ${data.schema[0]?.name ?? "..."}
+FROM "${data.schema[0]?.name ?? "..."}"
 LIMIT 10;` }] }),
     [data.schema],
   );
@@ -92,11 +92,11 @@ LIMIT 10;` }] }),
   const run = useCallback(() => {
     if (!sqlText.trim()) return;
     startRun(async () => {
-      const r = await runQuery(data.slug, sqlText);
+      const r = await runQuery(datasetSlug, sqlText);
       setResult(r);
       setProgress((p) => ({ ...p, queries: p.queries + 1 }));
     });
-  }, [sqlText, data.slug, setProgress]);
+  }, [sqlText, datasetSlug, setProgress]);
 
   const answer = useCallback(
     async (stageId: number, value: string) => {

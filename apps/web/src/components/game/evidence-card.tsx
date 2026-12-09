@@ -12,7 +12,7 @@ function Thumb({ e, size }: { e: Evidence; size: number }) {
   const Ico = EVIDENCE_ICONS[e.icon ?? "report"];
   return e.image ? (
     <span className="relative shrink-0 overflow-hidden rounded bg-black/20 shadow-inner" style={{ width: size, height: size }}>
-      <Image src={e.image} alt="" fill sizes={`${size}px`} className="object-cover" />
+      <Image src={e.image} unoptimized={/^https?:\/\//i.test(e.image)} alt="" fill sizes={`${size}px`} className="object-cover" />
     </span>
   ) : (
     <span className="grid shrink-0 place-items-center rounded bg-[#2b2017] text-[#f0e2c6]" style={{ width: size, height: size }}>
