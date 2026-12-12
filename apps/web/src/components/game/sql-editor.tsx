@@ -69,7 +69,7 @@ const highlight = HighlightStyle.define([
  */
 function columnSource(schema: SchemaTable[]) {
   return (ctx: CompletionContext) => {
-    const word = ctx.matchBefore(/w*/);
+    const word = ctx.matchBefore(/\w*/);
     if (!word || (word.from === word.to && !ctx.explicit)) return null;
     if (ctx.state.sliceDoc(word.from - 1, word.from) === ".") return null;
     if (/String|Comment/.test(syntaxTree(ctx.state).resolveInner(ctx.pos, -1).name)) return null;
@@ -77,7 +77,7 @@ function columnSource(schema: SchemaTable[]) {
     const text = ctx.state.doc.toString().toLowerCase();
     const found = new Map<string, { tables: string[]; used: boolean }>();
     for (const tbl of schema) {
-      const used = new RegExp(`\b${tbl.name}\b`).test(text);
+      const used = new RegExp(`\\b${tbl.name}\\b`).test(text);
       for (const c of tbl.columns) {
         const item = found.get(c.name) ?? { tables: [], used: false };
         item.tables.push(tbl.name);
@@ -88,7 +88,7 @@ function columnSource(schema: SchemaTable[]) {
     return {
       from: word.from,
       options: [...found].map(([label, v]) => ({ label, type: "property", detail: v.tables.join(", "), boost: v.used ? 2 : 0 })),
-      validFor: /^w*$/,
+      validFor: /^\w*$/,
     };
   };
 }
