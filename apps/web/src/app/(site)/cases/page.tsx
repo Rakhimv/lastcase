@@ -26,7 +26,7 @@ async function Catalog() {
 
 export default function CasesPage() {
   return (
-    <div className="mx-auto max-w-6xl px-6 pb-16 pt-9">
+    <div className="mx-auto max-w-6xl px-4 pb-16 pt-7 sm:px-6 sm:pt-9">
       <div className="mb-7 flex items-center gap-8">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-10 gap-y-3">
           <div>

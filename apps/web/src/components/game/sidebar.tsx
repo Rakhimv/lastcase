@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Database, Gear, Play, SignOut } from "@phosphor-icons/react";
+import { Database, Gear, Play, SignOut, SquaresFour } from "@phosphor-icons/react";
 
 export function Sidebar({ onOpenSchema, onOpenSettings }: { onOpenSchema: () => void; onOpenSettings: () => void }) {
   const item =
@@ -34,5 +34,26 @@ export function Sidebar({ onOpenSchema, onOpenSettings }: { onOpenSchema: () => 
       </nav>
 
     </aside>
+  );
+}
+
+/** На узких экранах боковой панели нет — вместо неё строка с логотипом и кнопками */
+export function MobileBar({ onOpenSchema, onOpenSettings }: { onOpenSchema: () => void; onOpenSettings: () => void }) {
+  const btn = "btn-icon !h-10 !w-10 !rounded-full";
+  return (
+    <div className="sticky top-0 z-30 -mx-4 -mt-4 mb-1 flex items-center gap-2 border-b border-white/10 bg-[#100c0b]/90 px-4 py-2.5 backdrop-blur xl:hidden">
+      <Link href="/" aria-label="LastCase — главная" className="mr-auto">
+        <Image src="/assets/logo-wide.webp" alt="LastCase" width={737} height={200} priority className="h-9 w-auto" />
+      </Link>
+      <button onClick={onOpenSchema} className={btn} title="База данных" aria-label="База данных">
+        <Database size={19} weight="fill" />
+      </button>
+      <button onClick={onOpenSettings} className={btn} title="Настройки" aria-label="Настройки">
+        <Gear size={19} weight="fill" />
+      </button>
+      <Link href="/cases" className={btn} title="Все дела" aria-label="Все дела">
+        <SquaresFour size={19} weight="fill" />
+      </Link>
+    </div>
   );
 }
