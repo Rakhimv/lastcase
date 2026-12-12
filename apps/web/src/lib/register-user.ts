@@ -8,11 +8,11 @@ export async function registerUser(email: string, password: string) {
     normalizedEmail.length > 254 ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
   ) {
-    return { ok: false, message: "Введите корректный email." } as const;
+    return { ok: false, field: "email", message: "Проверьте почту: нужен адрес вида name@mail.ru." } as const;
   }
 
   if (password.length < 8 || password.length > 128) {
-    return { ok: false, message: "Введите пароль длиной от 8 до 128 символов." } as const;
+    return { ok: false, field: "password", message: "Пароль должен быть от 8 до 128 символов." } as const;
   }
 
   const passwordHash = await hashPassword(password);
@@ -27,7 +27,7 @@ export async function registerUser(email: string, password: string) {
 
   const user = result.rows[0];
   if (!user) {
-    return { ok: false, message: "Этот email уже зарегистрирован." } as const;
+    return { ok: false, field: "email", message: "Эта почта уже зарегистрирована. Войдите в аккаунт." } as const;
   }
 
   return { ok: true, userId: user.id } as const;
