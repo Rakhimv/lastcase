@@ -9,7 +9,7 @@ import type { Draft, DraftStage } from "@/lib/draft-types";
 const Empty = ({ children }: { children: string }) => <span className="italic opacity-50">{children}</span>;
 
 /** Карточка дела: обложка, название, фабула */
-export function CasePreview({ draft, coverUrl }: { draft: Draft; coverUrl: string | null }) {
+export function CasePreview({ draft, coverUrl, hideBrief }: { draft: Draft; coverUrl: string | null; hideBrief?: boolean }) {
   return (
     <div className="paper overflow-hidden">
       <div className="relative aspect-[16/10] bg-[#2b2017]">
@@ -21,7 +21,7 @@ export function CasePreview({ draft, coverUrl }: { draft: Draft; coverUrl: strin
       </div>
       <div className="p-4">
         <h3 className="break-words text-lg font-bold leading-tight">{draft.title || <Empty>Название</Empty>}</h3>
-        <p className="mt-2 line-clamp-[9] whitespace-pre-line break-words text-[13.5px] leading-relaxed">{draft.brief || <Empty>Здесь будет фабула</Empty>}</p>
+        {!hideBrief && <p className="mt-2 line-clamp-[9] whitespace-pre-line break-words text-[13.5px] leading-relaxed">{draft.brief || <Empty>Здесь будет фабула</Empty>}</p>}
       </div>
     </div>
   );

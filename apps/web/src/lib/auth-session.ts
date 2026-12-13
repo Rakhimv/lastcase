@@ -46,7 +46,8 @@ export async function getCurrentUser() {
      FROM auth_sessions AS s
      JOIN users AS u ON u.id = s.user_id
      WHERE s.token_hash = $1
-       AND s.expires_at > now()`,
+       AND s.expires_at > now()
+       AND u.blocked_at IS NULL`,
     [tokenHash],
   );
 

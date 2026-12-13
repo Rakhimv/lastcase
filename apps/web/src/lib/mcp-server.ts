@@ -66,7 +66,7 @@ const toPatch = (s: StageInput): StagePatch => ({
 /** Дело для ИИ: таблицы только со схемой и примером строк, целиком они не нужны */
 function describe(draft: Draft) {
   return {
-    id: draft.id, title: draft.title, brief: draft.brief, status: draft.status, has_cover: draft.hasCover,
+    id: draft.id, title: draft.title, brief: draft.brief, status: draft.status, admin_note: draft.reviewNote || undefined, has_cover: draft.hasCover,
     dataset: draft.tables.length ? null : draft.datasetSlug,
     tables: draft.tables.map((t) => ({ name: t.name, columns: t.columns, row_count: t.rows.length, sample_rows: t.rows.slice(0, 5) })),
     stages: draft.stages.map((s) => ({
@@ -86,7 +86,7 @@ export function createMcpServer(userId: string, origin: string): McpServer {
   });
 
   server.registerTool("list_cases", {
-    title: "Мои дела", description: "Список дел автора: черновики и опубликованные", annotations: { readOnlyHint: true },
+    title: "Мои дела", description: "Список дел автора: черновики, на проверке и опубликованные. reviewNote — почему админ вернул дело", annotations: { readOnlyHint: true },
   }, () => answer(() => drafts.listOwnCases(userId)));
 
   server.registerTool("get_case", {
@@ -197,17 +197,19 @@ export function createMcpServer(userId: string, origin: string): McpServer {
   }, ({ case_id }) => answer(async () => issues(case_id, await drafts.checkCase(userId, case_id))));
 
   server.registerTool("publish_case", {
-    title: "Опубликовать дело", description: "Проверяет дело и открывает его всем игрокам в каталоге. Вызывай, только если автор попросил опубликовать",
+    title: "Опубликовать дело", description: "Проверяет дело и отправляет его админу на проверку: status review. У админа дело сразу выходит в каталог: status published. Вызывай, только если автор попросил опубликовать",
     inputSchema: { case_id: caseId }, annotations: { destructiveHint: false, openWorldHint: true },
   }, ({ case_id }) => answer(async () => {
-    const list = await drafts.publishCase(userId, case_id);
-    if (list.length) return { published: false, ...issues(case_id, list) };
+    const result = await drafts.publishCase(userId, case_id);
+    if (result.issues.length) return { status: "draft", ...issues(case_id, result.issues) };
     refresh(case_id);
-    return { published: true, play_url: `${origin}/case/${case_id}` };
+    return result.status === "published"
+      ? { status: "published", play_url: `${origin}/case/${case_id}` }
+      : { status: "review", note: "Дело ждёт проверки админа. Игроки увидят его после одобрения.", studio_url: studio(case_id) };
   }));
 
   server.registerTool("unpublish_case", {
-    title: "Снять с публикации", description: "Возвращает опубликованное дело в черновики: игроки перестанут его видеть, зато его снова можно править",
+    title: "Снять с публикации", description: "Возвращает опубликованное дело или дело на проверке в черновики: игроки перестанут его видеть, зато его снова можно править",
     inputSchema: { case_id: caseId },
   }, ({ case_id }) => answer(async () => {
     await drafts.unpublishCase(userId, case_id);

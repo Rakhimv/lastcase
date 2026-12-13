@@ -2,7 +2,7 @@ import type { PoolClient } from "pg";
 import sharp from "sharp";
 import { isCorrectAnswer, MAX_DATASET_BYTES, type CaseStage, type ImportedTable, type QueryResponse } from "@lastcase/shared";
 import { getCase, getCases } from "./cases";
-import { findIssues, type CasePatch, type Dataset, type Draft, type DraftIssue, type DraftStage, type StagePatch } from "./draft-types";
+import { findIssues, type CasePatch, type CaseStatus, type Dataset, type Draft, type DraftIssue, type DraftStage, type StagePatch } from "./draft-types";
 import { evidenceIconLabels } from "./evidence-icon-labels";
 import { getMetaPool } from "./meta-db";
 import { caseIdPattern } from "./published-cases";
@@ -43,7 +43,7 @@ async function edit<T>(userId: string, caseId: string, change: (db: PoolClient) 
        WHERE id = $1 AND author_id = $2 AND status = 'draft' FOR UPDATE`,
       [caseId, userId],
     );
-    if (!old) throw new DraftError("Черновик не найден или дело уже опубликовано.");
+    if (!old) throw new DraftError("Черновик не найден: дело опубликовано или на проверке.");
     const result = await change(db);
     const { rows: [now] } = await db.query<{ version: string }>(
       "UPDATE cases SET updated_at = clock_timestamp() WHERE id = $1 RETURNING updated_at::text AS version",
@@ -63,13 +63,13 @@ export function listDatasets(): Dataset[] {
   return getCases().map(({ slug, title, schema }) => ({ slug, title, schema }));
 }
 
-export type CaseSummary = { id: string; title: string; brief: string; status: "draft" | "published"; stages: number; hasCover: boolean; version: string };
+export type CaseSummary = { id: string; title: string; brief: string; status: CaseStatus; reviewNote: string; stages: number; hasCover: boolean; version: string };
 
 export async function listOwnCases(userId: string): Promise<CaseSummary[]> {
   const { rows } = await getMetaPool().query<CaseSummary>(
-    `SELECT id, title, brief, status, cover_webp IS NOT NULL AS "hasCover", updated_at::text AS version,
+    `SELECT id, title, brief, status, review_note AS "reviewNote", cover_webp IS NOT NULL AS "hasCover", updated_at::text AS version,
        (SELECT count(*)::int FROM stages s WHERE s.case_id = c.id) AS stages
-     FROM cases c WHERE author_id = $1 AND status IN ('draft', 'published')
+     FROM cases c WHERE author_id = $1
      ORDER BY updated_at DESC, id`,
     [userId],
   );
@@ -84,11 +84,16 @@ export async function getVersion(userId: string, caseId: string): Promise<string
   return row?.version ?? null;
 }
 
-export async function getDraft(userId: string, caseId: string): Promise<Draft | null> {
+export function getDraft(userId: string, caseId: string): Promise<Draft | null> {
+  return loadDraft(caseId, userId);
+}
+
+/** authorId = null — без проверки владельца, только для админки */
+export async function loadDraft(caseId: string, authorId: string | null): Promise<Draft | null> {
   if (!caseIdPattern.test(caseId)) return null;
   // один запрос — один согласованный снимок дела и этапов
   const { rows: [row] } = await getMetaPool().query<Omit<Draft, "tables" | "stages"> & { tables: Record<string, ImportedTable>; stages: DraftStage[] | null }>(
-    `SELECT c.id, c.title, c.brief, c.status, c.updated_at::text AS version, c.cover_webp IS NOT NULL AS "hasCover",
+    `SELECT c.id, c.title, c.brief, c.status, c.review_note AS "reviewNote", c.updated_at::text AS version, c.cover_webp IS NOT NULL AS "hasCover",
        c.dataset_slug AS "datasetSlug", c.custom_tables AS tables,
        (SELECT jsonb_agg(jsonb_build_object(
           'id', s.id, 'position', s.position, 'title', s.title, 'question', s.question,
@@ -97,8 +102,8 @@ export async function getDraft(userId: string, caseId: string): Promise<Draft | 
           'evidenceTitle', s.evidence_title, 'evidenceDescription', s.evidence_description,
           'evidenceIcon', s.evidence_icon, 'evidenceImage', s.evidence_image) ORDER BY s.position)
         FROM stages s WHERE s.case_id = c.id) AS stages
-     FROM cases c WHERE c.id = $1 AND c.author_id = $2 AND c.status IN ('draft', 'published')`,
-    [caseId, userId],
+     FROM cases c WHERE c.id = $1 AND ($2::uuid IS NULL OR c.author_id = $2)`,
+    [caseId, authorId],
   );
   if (!row) return null;
   return {
@@ -330,12 +335,17 @@ export async function checkCase(userId: string, caseId: string): Promise<DraftIs
   return checkDraft(await requireDraft(userId, caseId));
 }
 
-/** Публикует дело. Если есть замечания — возвращает их и ничего не меняет */
-export async function publishCase(userId: string, caseId: string): Promise<DraftIssue[]> {
+export type Published = { status: CaseStatus; issues: DraftIssue[] };
+
+/**
+ * Дело админа публикуется сразу, остальные уходят на проверку.
+ * Если есть замечания — возвращает их и ничего не меняет.
+ */
+export async function publishCase(userId: string, caseId: string): Promise<Published> {
   const draft = await requireDraft(userId, caseId);
-  if (draft.status !== "draft") throw new DraftError("Дело уже опубликовано.");
+  if (draft.status !== "draft") throw new DraftError("Дело уже опубликовано или на проверке.");
   const issues = await checkDraft(draft);
-  if (issues.length) return issues;
+  if (issues.length) return { status: "draft", issues };
 
   const stages: CaseStage[] = draft.stages.map((stage) => ({
     id: stage.position, title: stage.title, question: stage.question, check: "value",
@@ -346,20 +356,23 @@ export async function publishCase(userId: string, caseId: string): Promise<Draft
     },
   }));
   // версия в условии: публикуем ровно то, что проверили
-  const { rowCount } = await getMetaPool().query(
-    `UPDATE cases SET status = 'published', dataset_slug = $3, published_stages = $4::jsonb, updated_at = clock_timestamp()
-     WHERE id = $1 AND author_id = $2 AND status = 'draft' AND updated_at = $5::timestamptz`,
+  const { rows: [row] } = await getMetaPool().query<{ status: CaseStatus }>(
+    `UPDATE cases SET status = CASE WHEN (SELECT role FROM users WHERE id = $2) = 'admin' THEN 'published' ELSE 'review' END,
+       review_note = '', dataset_slug = $3, published_stages = $4::jsonb, updated_at = clock_timestamp()
+     WHERE id = $1 AND author_id = $2 AND status = 'draft' AND updated_at = $5::timestamptz
+     RETURNING status`,
     [caseId, userId, draft.tables.length ? "custom" : draft.datasetSlug, JSON.stringify(stages), draft.version],
   );
-  if (!rowCount) throw new DraftError("Дело изменилось во время проверки. Попробуйте ещё раз.");
-  return [];
+  if (!row) throw new DraftError("Дело изменилось во время проверки. Попробуйте ещё раз.");
+  return { status: row.status, issues: [] };
 }
 
+/** Снимает с публикации или отзывает с проверки */
 export async function unpublishCase(userId: string, caseId: string): Promise<void> {
   if (!caseIdPattern.test(caseId)) throw new DraftError("Дело не найдено.");
   const { rowCount } = await getMetaPool().query(
     `UPDATE cases SET status = 'draft', published_stages = NULL, updated_at = clock_timestamp()
-     WHERE id = $1 AND author_id = $2 AND status = 'published'`, [caseId, userId],
+     WHERE id = $1 AND author_id = $2 AND status IN ('published', 'review')`, [caseId, userId],
   );
-  if (!rowCount) throw new DraftError("Среди ваших опубликованных дел такого нет.");
+  if (!rowCount) throw new DraftError("Среди ваших опубликованных и проверяемых дел такого нет.");
 }

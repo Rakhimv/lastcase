@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
-import { CaretRight, PencilRuler } from "@phosphor-icons/react/dist/ssr";
+import { Suspense, type ReactNode } from "react";
+import { CaretRight, PencilRuler, ShieldCheck } from "@phosphor-icons/react/dist/ssr";
 import { ProfileDesk } from "@/components/site/profile-desk";
+import { countCases } from "@/lib/admin";
 import { getCurrentUser } from "@/lib/auth-session";
 import { getCases, toCaseCard } from "@/lib/cases";
 import { getPublishedCards } from "@/lib/published-cases";
@@ -31,6 +32,8 @@ async function Profile() {
     return [];
   });
 
+  const review = user.role === "admin" ? (await countCases()).review : 0;
+
   return (
     <ProfileDesk
       email={user.email}
@@ -49,15 +52,24 @@ async function Profile() {
       }
     >
       {user.role !== "player" && (
-        <Link href="/author/cases" className="panel lift group flex items-center gap-4 p-5">
-          <PencilRuler size={34} className="shrink-0 text-red" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-lg font-bold">Мастерская</span>
-            <span className="block text-[15px] text-ink-soft">Ваши дела, черновики и подключение ИИ</span>
-          </span>
-          <CaretRight size={20} weight="bold" className="shrink-0" />
-        </Link>
+        <DeskLink href="/author/cases" icon={<PencilRuler size={34} />} title="Мастерская" note="Ваши дела, черновики и подключение ИИ" />
+      )}
+      {user.role === "admin" && (
+        <DeskLink href="/admin" icon={<ShieldCheck size={34} />} title="Админка" note={review ? `Ждут проверки: ${review}` : "Пользователи и проверка дел"} />
       )}
     </ProfileDesk>
+  );
+}
+
+function DeskLink({ href, icon, title, note }: { href: string; icon: ReactNode; title: string; note: string }) {
+  return (
+    <Link href={href} className="panel lift flex items-center gap-4 p-5">
+      <span className="shrink-0 text-red">{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-lg font-bold">{title}</span>
+        <span className="block text-[15px] text-ink-soft">{note}</span>
+      </span>
+      <CaretRight size={20} weight="bold" className="shrink-0" />
+    </Link>
   );
 }

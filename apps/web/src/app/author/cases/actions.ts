@@ -116,11 +116,11 @@ export async function checkCaseAction(caseId: string): Promise<Result<DraftIssue
   return asAuthor((user) => drafts.checkCase(user, caseId));
 }
 
-export async function publishCaseAction(caseId: string): Promise<Result<DraftIssue[]>> {
+export async function publishCaseAction(caseId: string): Promise<Result<drafts.Published>> {
   return asAuthor(async (user) => {
-    const issues = await drafts.publishCase(user, caseId);
-    if (!issues.length) refreshLists(caseId);
-    return issues;
+    const result = await drafts.publishCase(user, caseId);
+    if (!result.issues.length) refreshLists(caseId);
+    return result;
   });
 }
 

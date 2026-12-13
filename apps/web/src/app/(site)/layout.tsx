@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
 import { Play } from "@phosphor-icons/react/dist/ssr";
 import { LensBackground } from "@/components/site/lens-background";
 import { MobileMenu, SiteNav } from "@/components/site/site-nav";
@@ -14,7 +15,8 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
           <Link href="/" aria-label="LastCase — главная">
             <Image src="/assets/logo-wide.webp" alt="LastCase" width={737} height={200} priority className="h-10 w-auto md:h-[50px]" />
           </Link>
-          <SiteNav />
+          {/* меню знает текущий адрес, а на страницах с [id] он известен только при запросе */}
+          <Suspense fallback={<span />}><SiteNav /></Suspense>
           <div className="flex shrink-0 items-center gap-2 sm:gap-5">
             <Link
               href="/profile"
@@ -25,7 +27,7 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
             <Link href="/cases" className="btn">
               <Play size={15} weight="fill" /> Играть
             </Link>
-            <MobileMenu />
+            <Suspense fallback={null}><MobileMenu /></Suspense>
           </div>
         </div>
       </header>

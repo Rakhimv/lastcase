@@ -34,12 +34,12 @@ export async function revokeToken(userId: string, id: string): Promise<void> {
   await getMetaPool().query("DELETE FROM api_tokens WHERE id = $1 AND user_id = $2", [id, userId]);
 }
 
-/** Автор по токену. Роль смотрим каждый раз: сняли роль — токен перестал работать */
+/** Автор по токену. Роль и блокировку смотрим каждый раз: сняли роль — токен перестал работать */
 export async function getTokenAuthor(token: string): Promise<string | null> {
   if (!/^lc_[a-f0-9]{64}$/.test(token)) return null;
   const { rows: [row] } = await getMetaPool().query<{ userId: string }>(
     `UPDATE api_tokens t SET last_used_at = now() FROM users u
-     WHERE t.token_hash = $1 AND u.id = t.user_id AND u.role IN ('author', 'admin')
+     WHERE t.token_hash = $1 AND u.id = t.user_id AND u.role IN ('author', 'admin') AND u.blocked_at IS NULL
      RETURNING u.id AS "userId"`, [hash(token)],
   );
   return row?.userId ?? null;

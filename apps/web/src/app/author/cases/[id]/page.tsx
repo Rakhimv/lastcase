@@ -29,5 +29,5 @@ async function StudioLoader({ params }: Params) {
   if (user.role !== "author" && user.role !== "admin") notFound();
   const draft = await getDraft(user.id, (await params).id);
   if (!draft) notFound();
-  return <Studio key={draft.id} initial={draft} datasets={listDatasets()} />;
+  return <Studio key={draft.id} initial={draft} datasets={listDatasets()} instant={user.role === "admin"} />;
 }
