@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 
 /** Шапка админки с разделами */
-export function AdminShell({ current, children }: { current: "cases" | "users"; children: ReactNode }) {
+export function AdminShell({ current, children }: { current: "cases" | "users" | "db"; children: ReactNode }) {
   const tab = (id: typeof current, href: string, label: string) => (
     <Link
       href={href}
@@ -18,6 +18,7 @@ export function AdminShell({ current, children }: { current: "cases" | "users"; 
       <nav aria-label="Разделы админки" className="mt-5 flex gap-7 border-b border-white/10 text-[16px]">
         {tab("cases", "/admin", "Дела")}
         {tab("users", "/admin/users", "Пользователи")}
+        {tab("db", "/admin/db", "База данных")}
       </nav>
       <div className="mt-6">
         <Suspense fallback={<p role="status" className="text-[#f4ead8]/60">Загружаем…</p>}>{children}</Suspense>
