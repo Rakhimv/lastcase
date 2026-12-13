@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { SERVER_ERROR, type AuthFormState } from "@/lib/auth-form";
+import { safeNext, SERVER_ERROR, type AuthFormState } from "@/lib/auth-form";
 import { createAuthSession } from "@/lib/auth-session";
 import { getMetaPool } from "@/lib/meta-db";
 import { verifyPassword } from "@/lib/password";
@@ -43,5 +43,5 @@ export async function loginAction(_previous: AuthFormState, form: FormData): Pro
     console.error(error);
     return { error: SERVER_ERROR, email };
   }
-  redirect("/profile");
+  redirect(safeNext(form.get("next")));
 }

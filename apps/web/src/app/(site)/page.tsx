@@ -151,9 +151,10 @@ export default function Home() {
         <div className="panel scroll-rise grid items-center gap-5 px-5 py-6 sm:px-8 sm:py-7 md:grid-cols-[1.5fr_3fr]">
           <div className="flex items-center gap-4">
             <Feather size={42} weight="fill" className="shrink-0 text-red" />
-            <p className="text-[16px] leading-snug">
-              Придумывайте свои дела сами или вместе с ИИ. <b>Раздел готовится.</b>
-            </p>
+            <div>
+              <p className="text-[16px] leading-snug">Придумывайте свои дела сами или вместе с ИИ.</p>
+              <Link href="/author/cases" className="btn mt-3">Создать дело</Link>
+            </div>
           </div>
           {/* на телефоне — три плитки в ряд под текстом, на широком — колонки с разделителями */}
           <div className="grid grid-cols-3 gap-2 border-t border-paper-line pt-5 md:gap-0 md:border-t-0 md:pt-0">

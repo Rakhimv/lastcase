@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { SERVER_ERROR, type AuthFormState } from "@/lib/auth-form";
+import { safeNext, SERVER_ERROR, type AuthFormState } from "@/lib/auth-form";
 import { createAuthSession } from "@/lib/auth-session";
 import { clientIp, takeAttempt, tooMany } from "@/lib/rate-limit";
 import { registerUser } from "@/lib/register-user";
@@ -21,5 +21,5 @@ export async function registerAction(_previous: AuthFormState, form: FormData): 
     console.error(error);
     return { error: SERVER_ERROR, email };
   }
-  redirect("/profile");
+  redirect(safeNext(form.get("next")));
 }

@@ -1,5 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
+import { cache } from "react";
 import { getMetaPool } from "./meta-db";
 
 const SESSION_COOKIE = "lc_auth";
@@ -53,6 +55,20 @@ export async function getCurrentUser() {
 
   return result.rows[0] ?? null;
 }
+
+export type Viewer = { email: string };
+
+/** Кто смотрит страницу — для шапки. База недоступна — показываем сайт как гостю, а не падаем */
+export const getViewer = cache(async (): Promise<Viewer | null> => {
+  try {
+    const user = await getCurrentUser();
+    return user && { email: user.email };
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error("Не удалось узнать пользователя", error);
+    return null;
+  }
+});
 
 export async function deleteCurrentSession(): Promise<void> {
   const cookieStore = await cookies();

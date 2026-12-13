@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Play } from "@phosphor-icons/react/dist/ssr";
 import { LensBackground } from "@/components/site/lens-background";
 import { MobileMenu, SiteNav } from "@/components/site/site-nav";
+import { getViewer } from "@/lib/auth-session";
 
 export default function SiteLayout({ children }: LayoutProps<"/">) {
   return (
@@ -18,16 +19,11 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
           {/* меню знает текущий адрес, а на страницах с [id] он известен только при запросе */}
           <Suspense fallback={<span />}><SiteNav /></Suspense>
           <div className="flex shrink-0 items-center gap-2 sm:gap-5">
-            <Link
-              href="/profile"
-              className="hidden text-sm font-semibold text-[#f4ead8] hover:text-white hover:underline md:block"
-            >
-              Аккаунт
-            </Link>
+            <Suspense fallback={null}><AccountLink /></Suspense>
             <Link href="/cases" className="btn">
               <Play size={15} weight="fill" /> Играть
             </Link>
-            <Suspense fallback={null}><MobileMenu /></Suspense>
+            <Suspense fallback={null}><AccountMenu /></Suspense>
           </div>
         </div>
       </header>
@@ -46,4 +42,19 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
       </footer>
     </div>
   );
+}
+
+const accountLink = async () => ((await getViewer()) ? { href: "/profile", label: "Профиль" } : { href: "/login", label: "Войти" });
+
+async function AccountLink() {
+  const { href, label } = await accountLink();
+  return (
+    <Link href={href} className="hidden text-sm font-semibold text-[#f4ead8] hover:text-white hover:underline md:block">
+      {label}
+    </Link>
+  );
+}
+
+async function AccountMenu() {
+  return <MobileMenu account={await accountLink()} />;
 }

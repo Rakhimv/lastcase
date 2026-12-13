@@ -73,7 +73,7 @@ export function SiteNav() {
 }
 
 /** Меню для телефона: кнопка-бургер и выпадающий список разделов */
-export function MobileMenu() {
+export function MobileMenu({ account }: { account: { href: string; label: string } }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [lastPath, setLastPath] = useState(pathname);
@@ -99,7 +99,7 @@ export function MobileMenu() {
       </button>
       {open && (
         <nav className="animate-fade absolute inset-x-0 top-full border-b border-white/10 bg-[#100c0b]/95 px-6 py-3 backdrop-blur">
-          {[...LINKS, { href: "/profile", label: "Аккаунт" }].map((l) => (
+          {[...LINKS, account].map((l) => (
             <Link
               key={l.href}
               href={l.href}

@@ -7,6 +7,7 @@ import { CaretRight, CircleNotch, Crosshair } from "@phosphor-icons/react";
 import type { Evidence, PublicCase, QueryResponse } from "@lastcase/shared";
 import { checkAnswer, getHint, runQuery } from "@/app/(game)/case/[slug]/actions";
 import { Modal, Toast, type ToastKind } from "@/components/ui";
+import type { Viewer } from "@/lib/auth-session";
 import { useLocalState } from "@/lib/use-local-state";
 import { BriefCard } from "./brief-card";
 import { CaseHeader } from "./case-header";
@@ -39,7 +40,7 @@ type Progress = {
 const EMPTY: Progress = { solved: 0, evidence: [], hints: {}, wrong: 0, queries: 0 };
 const NO_HYPOTHESES: Hypothesis[] = [];
 
-export function CaseScreen({ data, datasetSlug }: { data: PublicCase; datasetSlug: string }) {
+export function CaseScreen({ data, datasetSlug, viewer }: { data: PublicCase; datasetSlug: string; viewer: Promise<Viewer | null> }) {
   const key = (k: string) => `lastcase:${data.slug}:${k}`;
   const [savedProgress, setSavedProgress] = useLocalState<Progress>(key("progress"), EMPTY);
   // старый или неполный прогресс из localStorage дополняем полями по умолчанию
@@ -157,6 +158,8 @@ LIMIT 10;` }] }),
             <div className="flex flex-wrap items-start gap-4 xl:flex-nowrap">
               <CaseHeader caseNumber={data.caseNumber} title={data.title} tagline={data.tagline} image={data.coverImage} />
               <TopBar
+                viewer={viewer}
+                loginHref={`/login?next=/case/${data.slug}`}
                 solved={Math.min(progress.solved, n)}
                 total={n}
                 score={score}
