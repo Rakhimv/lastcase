@@ -1,21 +1,21 @@
 "use server";
 
+import { redirect } from "next/navigation";
+import { SERVER_ERROR, type AuthFormState } from "@/lib/auth-form";
+import { createAuthSession } from "@/lib/auth-session";
 import { registerUser } from "@/lib/register-user";
 
-export async function registerAction(
-  _previousMessage: string,
-  formData: FormData,
-): Promise<string> {
-  const email = formData.get("email");
-  const password = formData.get("password");
+export async function registerAction(_previous: AuthFormState, form: FormData): Promise<AuthFormState> {
+  const email = String(form.get("email") ?? "").trim();
+  const password = String(form.get("password") ?? "");
 
-  if (typeof email !== "string" || typeof password !== "string") {
-    return "Заполните email и пароль.";
+  try {
+    const result = await registerUser(email, password);
+    if (!result.ok) return { error: result.message, field: result.field, email };
+    await createAuthSession(result.userId);
+  } catch (error) {
+    console.error(error);
+    return { error: SERVER_ERROR, email };
   }
-
-  const result = await registerUser(email, password);
-
-  if (!result.ok) return result.message;
-
-  return "Аккаунт создан.";
+  redirect("/profile");
 }

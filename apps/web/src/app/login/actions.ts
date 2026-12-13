@@ -1,43 +1,33 @@
 "use server";
 
+import { redirect } from "next/navigation";
+import { SERVER_ERROR, type AuthFormState } from "@/lib/auth-form";
+import { createAuthSession } from "@/lib/auth-session";
 import { getMetaPool } from "@/lib/meta-db";
 import { verifyPassword } from "@/lib/password";
-import { createAuthSession } from "@/lib/auth-session";
-import { redirect } from "next/navigation";
 
-export async function loginAction(
-    _previousMessage: string,
-    formData: FormData,
-): Promise<string> {
-    const email = formData.get("email");
-    const password = formData.get("password");
-    const invalid = "Неверный email или пароль.";
+export async function loginAction(_previous: AuthFormState, form: FormData): Promise<AuthFormState> {
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  const password = String(form.get("password") ?? "");
 
-    if (typeof email !== "string" || typeof password !== "string") {
-        return invalid;
-    }
+  if (!email) return { error: "Введите почту.", field: "email", email };
+  if (!password) return { error: "Введите пароль.", field: "password", email };
 
-    const normalizedEmail = email.trim().toLowerCase();
-    if (!normalizedEmail || normalizedEmail.length > 254 ||
-        !password || password.length > 128) {
-        return invalid;
-    }
-
-    const result = await getMetaPool().query<{
-        id: string;
-        password_hash: string;
-    }>(
-        `SELECT id, password_hash
-         FROM users
-         WHERE lower(email) = $1`,
-        [normalizedEmail],
+  try {
+    const result = await getMetaPool().query<{ id: string; password_hash: string }>(
+      "SELECT id, password_hash FROM users WHERE lower(email) = $1",
+      [email],
     );
-
     const user = result.rows[0];
-    if (!user || !(await verifyPassword(password, user.password_hash))) {
-        return invalid;
+    // Регистрация и так сообщает, занята ли почта, поэтому здесь это не секрет
+    if (!user) return { error: "Аккаунта с такой почтой нет. Проверьте адрес или зарегистрируйтесь.", field: "email", email };
+    if (password.length > 128 || !(await verifyPassword(password, user.password_hash))) {
+      return { error: "Неверный пароль.", field: "password", email };
     }
-
     await createAuthSession(user.id);
-    redirect("/profile");
+  } catch (error) {
+    console.error(error);
+    return { error: SERVER_ERROR, email };
+  }
+  redirect("/profile");
 }

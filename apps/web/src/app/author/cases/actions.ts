@@ -1,371 +1,149 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth-session";
-import { getMetaPool } from "@/lib/meta-db";
 import { revalidatePath } from "next/cache";
-import { evidenceIconLabels } from "@/lib/evidence-icon-labels";
+import type { ImportedTable, QueryResponse } from "@lastcase/shared";
+import { createToken, revokeToken } from "@/lib/api-tokens";
+import { getCurrentUser } from "@/lib/auth-session";
+import * as drafts from "@/lib/case-drafts";
+import type { CasePatch, Draft, DraftIssue, StagePatch } from "@/lib/draft-types";
+import { buildTable, parseTable } from "@/lib/import-table";
 
-export async function createCaseAction(
-    _previousMessage: string,
-    formData: FormData,
-): Promise<string> {
-    const user = await getCurrentUser();
-    if (!user) redirect("/login");
+/** Тонкая обёртка над lib/case-drafts: кто пришёл, что сделать, как показать ошибку */
+export type Result<T = null> = { ok: true; data: T } | { ok: false; error: string };
 
-    if (user.role !== "author" && user.role !== "admin") {
-        return "Создавать дела могут только авторы и администраторы.";
-    }
-
-    const value = formData.get("title");
-    const title = typeof value === "string" ? value.trim() : "";
-
-    if (!title) {
-        return "Введите название дела.";
-    }
-
-    const result = await getMetaPool().query<{ id: string }>(
-        `INSERT INTO cases (author_id, title)
-     VALUES ($1, $2)
-     RETURNING id`,
-        [user.id, title],
-    );
-
-    revalidatePath("/profile");
-    redirect(`/author/cases/${result.rows[0].id}`);
-}
-
-export async function deleteDraftAction(caseId: string): Promise<string> {
+async function asAuthor<T>(work: (userId: string) => Promise<T>): Promise<Result<T>> {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  if (user.role !== "author" && user.role !== "admin") {
-    return "Для удаления нужна роль автора.";
-  }
-
-  const result = await getMetaPool().query(
-    `DELETE FROM cases WHERE id = $1 AND author_id = $2 AND status = 'draft'`,
-    [caseId, user.id],
-  );
-  if (result.rowCount !== 1) return "Черновик недоступен для удаления.";
-
-  revalidatePath(`/author/cases/${caseId}`);
-  revalidatePath("/profile");
-  redirect("/profile");
-}
-
-export async function saveCaseTitleAction(
-    caseId: string,
-    _previousMessage: string,
-    formData: FormData,
-): Promise<string> {
-    const user = await getCurrentUser();
-    if (!user) redirect("/login");
-
-    if (user.role !== "author" && user.role !== "admin") {
-        return "Для редактирования нужна роль автора.";
-    }
-
-    const title = formData.get("title");
-    if (typeof title !== "string" || !title.trim()) {
-        return "Введите название дела.";
-    }
-
-    const result = await getMetaPool().query(
-        `UPDATE cases
-     SET title = $1
-     WHERE id = $2 AND author_id = $3 AND status = 'draft'`,
-        [title.trim(), caseId, user.id],
-    );
-
-    if (result.rowCount !== 1) {
-        return "Черновик недоступен для редактирования.";
-    }
-
-    revalidatePath("/profile");
-    revalidatePath(`/author/cases/${caseId}`);
-    return "Название дела сохранено.";
-}
-
-export async function saveCaseBriefAction(
-    caseId: string,
-    _previousMessage: string,
-    formData: FormData,
-): Promise<string> {
-    const user = await getCurrentUser();
-    if (!user) redirect("/login");
-
-    if (user.role !== "author" && user.role !== "admin") {
-        return "Для редактирования нужна роль автора.";
-    }
-
-    const brief = formData.get("brief");
-    if (typeof brief !== "string") {
-        return "Не удалось прочитать текст фабулы.";
-    }
-
-    const result = await getMetaPool().query(
-        `UPDATE cases
-     SET brief = $1
-     WHERE id = $2 AND author_id = $3 AND status = 'draft'`,
-        [brief, caseId, user.id],
-    );
-
-    if (result.rowCount !== 1) {
-        return "Черновик недоступен для редактирования.";
-    }
-
-    revalidatePath(`/author/cases/${caseId}`);
-    return "Фабула сохранена.";
-}
-
-export async function addStageAction(
-  caseId: string,
-  _previousMessage: string,
-  formData: FormData,
-): Promise<string> {
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
-
-  if (user.role !== "author" && user.role !== "admin") {
-    return "Для добавления этапа нужна роль автора.";
-  }
-
-  const title = formData.get("title");
-  const question = formData.get("question");
-
-  if (typeof title !== "string" || !title.trim()) {
-    return "Введите название этапа.";
-  }
-  if (typeof question !== "string") {
-    return "Не удалось прочитать вопрос.";
-  }
-
-  const client = await getMetaPool().connect();
+  if (user.role !== "author" && user.role !== "admin") return { ok: false, error: "Нужна роль автора." };
   try {
-    await client.query("BEGIN");
-
-    const draft = await client.query(
-      `SELECT id FROM cases
-       WHERE id = $1 AND author_id = $2 AND status = 'draft'
-       FOR UPDATE`,
-      [caseId, user.id],
-    );
-
-    if (draft.rowCount !== 1) {
-      await client.query("ROLLBACK");
-      return "Черновик недоступен для редактирования.";
-    }
-
-    await client.query(
-      `INSERT INTO stages (case_id, position, title, question)
-       SELECT $1, COALESCE(MAX(position), 0) + 1, $2, $3
-       FROM stages
-       WHERE case_id = $1`,
-      [caseId, title.trim(), question.trim()],
-    );
-
-    await client.query("COMMIT");
+    return { ok: true, data: await work(user.id) };
   } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
+    if (error instanceof drafts.DraftError) return { ok: false, error: error.message };
+    console.error(error);
+    return { ok: false, error: "Не получилось. Попробуйте ещё раз." };
   }
-
-  revalidatePath(`/author/cases/${caseId}`);
-  return "Этап добавлен.";
 }
 
-export async function saveStageDetailsAction(
-  caseId: string,
-  stageId: string,
-  _previousMessage: string,
-  formData: FormData,
-): Promise<string> {
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
-
-  if (user.role !== "author" && user.role !== "admin") {
-    return "Для редактирования нужна роль автора.";
-  }
-
-  const title = formData.get("title");
-  const question = formData.get("question");
-
-  if (typeof title !== "string" || !title.trim()) {
-    return "Введите название этапа.";
-  }
-  if (typeof question !== "string") {
-    return "Не удалось прочитать вопрос.";
-  }
-
-  const result = await getMetaPool().query(
-    `UPDATE stages AS s
-     SET title = $1, question = $2
-     FROM cases AS c
-     WHERE s.id = $3
-       AND s.case_id = c.id
-       AND c.id = $4
-       AND c.author_id = $5
-       AND c.status = 'draft'`,
-    [title.trim(), question.trim(), stageId, caseId, user.id],
-  );
-
-  if (result.rowCount !== 1) {
-    return "Этап недоступен для редактирования.";
-  }
-
-  revalidatePath(`/author/cases/${caseId}`);
-  return "Этап сохранён.";
-}
-
-export async function saveStageSolutionAction(
-  caseId: string,
-  stageId: string,
-  _previousMessage: string,
-  formData: FormData,
-): Promise<string> {
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
-
-  if (user.role !== "author" && user.role !== "admin") {
-    return "Для редактирования нужна роль автора.";
-  }
-
-  const answer = formData.get("answer");
-  const referenceSql = formData.get("referenceSql");
-
-  if (typeof answer !== "string" || typeof referenceSql !== "string") {
-    return "Не удалось прочитать поля решения.";
-  }
-
-  const result = await getMetaPool().query(
-    `UPDATE stages AS s
-     SET answer = $1, reference_sql = $2
-     FROM cases AS c
-     WHERE s.id = $3
-       AND s.case_id = c.id
-       AND c.id = $4
-       AND c.author_id = $5
-       AND c.status = 'draft'`,
-    [answer.trim(), referenceSql.trim(), stageId, caseId, user.id],
-  );
-
-  if (result.rowCount !== 1) {
-    return "Этап недоступен для редактирования.";
-  }
-
-  revalidatePath(`/author/cases/${caseId}`);
-  return "Решение сохранено.";
-}
-
-export async function addHintAction(
-  caseId: string,
-  stageId: string,
-  _previousMessage: string,
-  formData: FormData,
-): Promise<string> {
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
-
-  if (user.role !== "author" && user.role !== "admin") {
-    return "Для добавления подсказки нужна роль автора.";
-  }
-
-  const body = formData.get("body");
-  if (typeof body !== "string" || !body.trim()) {
-    return "Введите текст подсказки.";
-  }
-
-  const client = await getMetaPool().connect();
+/** Ошибки разбора таблицы понятны автору — показываем их как есть */
+function readTable(build: () => ImportedTable): ImportedTable {
   try {
-    await client.query("BEGIN");
-
-    const stage = await client.query(
-      `SELECT s.id
-       FROM stages AS s
-       JOIN cases AS c ON c.id = s.case_id
-       WHERE s.id = $1 AND c.id = $2
-         AND c.author_id = $3 AND c.status = 'draft'
-       FOR UPDATE OF c, s`,
-      [stageId, caseId, user.id],
-    );
-
-    if (stage.rowCount !== 1) {
-      await client.query("ROLLBACK");
-      return "Этап недоступен для редактирования.";
-    }
-
-    await client.query(
-      `INSERT INTO hints (stage_id, position, body)
-       SELECT $1, COALESCE(MAX(position), 0) + 1, $2
-       FROM hints
-       WHERE stage_id = $1`,
-      [stageId, body.trim()],
-    );
-
-    await client.query("COMMIT");
+    return build();
   } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
+    throw new drafts.DraftError((error as Error).message);
   }
-
-  revalidatePath(`/author/cases/${caseId}`);
-  return "Подсказка добавлена.";
 }
 
-export async function saveStageEvidenceAction(
-  caseId: string,
-  stageId: string,
-  _previousMessage: string,
-  formData: FormData,
-): Promise<string> {
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
+function refreshLists(caseId: string) {
+  revalidatePath("/author/cases");
+  revalidatePath("/cases");
+  revalidatePath(`/case/${caseId}`);
+}
 
-  if (user.role !== "author" && user.role !== "admin") {
-    return "Для редактирования нужна роль автора.";
-  }
+export async function createCaseAction(_previous: string, form: FormData): Promise<string> {
+  const result = await asAuthor((user) => drafts.createCase(user, String(form.get("title") ?? "")));
+  if (!result.ok) return result.error;
+  revalidatePath("/author/cases");
+  redirect(`/author/cases/${result.data}`);
+}
 
-  const title = formData.get("title");
-  const description = formData.get("description");
-  const icon = formData.get("icon");
-  const image = formData.get("image");
+export async function deleteCaseAction(caseId: string): Promise<Result> {
+  return asAuthor(async (user) => {
+    await drafts.deleteCase(user, caseId);
+    revalidatePath("/author/cases");
+    return null;
+  });
+}
 
-  if (
-    typeof title !== "string" ||
-    typeof description !== "string" ||
-    typeof icon !== "string" ||
-    typeof image !== "string"
-  ) {
-    return "Не удалось прочитать поля улики.";
-  }
+/** null — с версии known ничего не изменилось */
+export async function loadDraftAction(caseId: string, known: string | null): Promise<Result<Draft | null>> {
+  return asAuthor(async (user) => {
+    if (known && (await drafts.getVersion(user, caseId)) === known) return null;
+    const draft = await drafts.getDraft(user, caseId);
+    if (!draft) throw new drafts.DraftError("Дело не найдено.");
+    return draft;
+  });
+}
 
-  if (icon && !Object.prototype.hasOwnProperty.call(evidenceIconLabels, icon)) {
-    return "Выберите иконку из списка.";
-  }
+export async function updateCaseAction(caseId: string, patch: CasePatch) {
+  return asAuthor((user) => drafts.updateCase(user, caseId, patch));
+}
 
-  const result = await getMetaPool().query(
-    `UPDATE stages AS s
-     SET evidence_title = $1,
-         evidence_description = $2,
-         evidence_icon = $3,
-         evidence_image = $4
-     FROM cases AS c
-     WHERE s.id = $5 AND s.case_id = c.id
-       AND c.id = $6 AND c.author_id = $7 AND c.status = 'draft'`,
-    [
-      title.trim(), description.trim(), icon || null, image.trim() || null,
-      stageId, caseId, user.id,
-    ],
-  );
+export async function addStageAction(caseId: string, title: string) {
+  return asAuthor((user) => drafts.addStage(user, caseId, { title }));
+}
 
-  if (result.rowCount !== 1) {
-    return "Этап недоступен для редактирования.";
-  }
+export async function updateStageAction(caseId: string, stageId: string, patch: StagePatch) {
+  return asAuthor((user) => drafts.updateStage(user, caseId, stageId, patch));
+}
 
-  revalidatePath(`/author/cases/${caseId}`);
-  return "Улика сохранена.";
+export async function deleteStageAction(caseId: string, stageId: string) {
+  return asAuthor((user) => drafts.deleteStage(user, caseId, stageId));
+}
+
+export async function reorderStagesAction(caseId: string, order: string[]) {
+  return asAuthor((user) => drafts.reorderStages(user, caseId, order));
+}
+
+export async function saveTableAction(caseId: string, previousName: string, name: string, columns: string[], rows: (string | null)[][]) {
+  return asAuthor(async (user) => {
+    const table = readTable(() => buildTable(name, columns, rows));
+    return { ...(await drafts.saveTable(user, caseId, table, previousName)), table };
+  });
+}
+
+export async function importTableAction(caseId: string, name: string, csv: string) {
+  return asAuthor((user) => drafts.saveTable(user, caseId, readTable(() => parseTable(name, csv))));
+}
+
+export async function deleteTableAction(caseId: string, name: string) {
+  return asAuthor((user) => drafts.deleteTable(user, caseId, name));
+}
+
+export async function saveCoverAction(caseId: string, form: FormData) {
+  return asAuthor(async (user) => {
+    const file = form.get("cover");
+    if (!(file instanceof File) || !file.size) throw new drafts.DraftError("Выберите изображение.");
+    return drafts.saveCover(user, caseId, await file.arrayBuffer());
+  });
+}
+
+export async function runQueryAction(caseId: string, sql: string): Promise<Result<QueryResponse>> {
+  return asAuthor((user) => drafts.runQuery(user, caseId, sql));
+}
+
+export async function checkCaseAction(caseId: string): Promise<Result<DraftIssue[]>> {
+  return asAuthor((user) => drafts.checkCase(user, caseId));
+}
+
+export async function publishCaseAction(caseId: string): Promise<Result<DraftIssue[]>> {
+  return asAuthor(async (user) => {
+    const issues = await drafts.publishCase(user, caseId);
+    if (!issues.length) refreshLists(caseId);
+    return issues;
+  });
+}
+
+export async function unpublishCaseAction(caseId: string): Promise<Result> {
+  return asAuthor(async (user) => {
+    await drafts.unpublishCase(user, caseId);
+    refreshLists(caseId);
+    return null;
+  });
+}
+
+export async function createTokenAction(name: string): Promise<Result<string>> {
+  return asAuthor(async (user) => {
+    const token = await createToken(user, name);
+    revalidatePath("/author/cases");
+    return token;
+  });
+}
+
+export async function revokeTokenAction(id: string): Promise<Result> {
+  return asAuthor(async (user) => {
+    await revokeToken(user, id);
+    revalidatePath("/author/cases");
+    return null;
+  });
 }

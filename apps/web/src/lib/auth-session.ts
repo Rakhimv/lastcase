@@ -40,8 +40,9 @@ export async function getCurrentUser() {
     id: string;
     email: string;
     role: "player" | "author" | "admin";
+    created_at: Date;
   }>(
-    `SELECT u.id, u.email, u.role
+    `SELECT u.id, u.email, u.role, u.created_at
      FROM auth_sessions AS s
      JOIN users AS u ON u.id = s.user_id
      WHERE s.token_hash = $1
