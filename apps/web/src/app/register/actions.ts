@@ -3,11 +3,15 @@
 import { redirect } from "next/navigation";
 import { SERVER_ERROR, type AuthFormState } from "@/lib/auth-form";
 import { createAuthSession } from "@/lib/auth-session";
+import { clientIp, takeAttempt, tooMany } from "@/lib/rate-limit";
 import { registerUser } from "@/lib/register-user";
 
 export async function registerAction(_previous: AuthFormState, form: FormData): Promise<AuthFormState> {
   const email = String(form.get("email") ?? "").trim();
   const password = String(form.get("password") ?? "");
+
+  const wait = takeAttempt(`register:${await clientIp()}`, 60, 60);
+  if (wait) return { error: tooMany(wait), email };
 
   try {
     const result = await registerUser(email, password);

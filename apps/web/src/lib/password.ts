@@ -3,7 +3,25 @@ import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 const options = { N: 131072, r: 8, p: 1, maxmem: 256 * 1024 * 1024 };
 const prefix = `scrypt$${options.N}$${options.r}$${options.p}`;
 
-function deriveKey(password: string, salt: Buffer): Promise<Buffer> {
+// Один хеш занимает ~128 МБ, а у контейнера 768: считаем не больше двух сразу, остальные ждут
+const MAX_PARALLEL = 2;
+let running = 0;
+const waiting: (() => void)[] = [];
+
+async function deriveKey(password: string, salt: Buffer): Promise<Buffer> {
+  if (running >= MAX_PARALLEL) await new Promise<void>((resolve) => waiting.push(resolve));
+  else running += 1;
+  try {
+    return await computeKey(password, salt);
+  } finally {
+    // место сразу переходит следующему в очереди
+    const next = waiting.shift();
+    if (next) next();
+    else running -= 1;
+  }
+}
+
+function computeKey(password: string, salt: Buffer): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     scrypt(password, salt, 64, options, (error, key) => {
       if (error) reject(error);
