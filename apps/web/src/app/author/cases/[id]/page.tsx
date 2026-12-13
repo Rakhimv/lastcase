@@ -25,9 +25,9 @@ export default function AuthorCasePage({ params }: Params) {
 
 async function StudioLoader({ params }: Params) {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/login?next=/author/cases");
   if (user.role !== "author" && user.role !== "admin") notFound();
   const draft = await getDraft(user.id, (await params).id);
   if (!draft) notFound();
-  return <Studio key={draft.id} initial={draft} datasets={listDatasets()} />;
+  return <Studio key={draft.id} initial={draft} datasets={listDatasets()} instant={user.role === "admin"} />;
 }

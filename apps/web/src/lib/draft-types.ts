@@ -19,11 +19,16 @@ export type DraftStage = {
 export type StagePatch = Partial<Omit<DraftStage, "id" | "position">>;
 export type CasePatch = { title?: string; brief?: string; datasetSlug?: string | null };
 
+export type CaseStatus = "draft" | "review" | "published";
+
 export type Draft = {
   id: string;
   title: string;
   brief: string;
-  status: "draft" | "published";
+  /** review — ждёт проверки админа, править нельзя */
+  status: CaseStatus;
+  /** Почему админ вернул дело, пусто — не возвращал */
+  reviewNote: string;
   /** Меняется при каждой правке */
   version: string;
   hasCover: boolean;

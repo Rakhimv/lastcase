@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  ArrowLeft, BookOpenText, CheckCircle, Circle, CloudCheck, CloudSlash, Database, Eye, Plus, RocketLaunch, SpinnerGap, WarningCircle,
+  ArrowLeft, BookOpenText, CheckCircle, HourglassMedium, Circle, CloudCheck, CloudSlash, Database, Eye, Plus, RocketLaunch, SpinnerGap, WarningCircle,
 } from "@phosphor-icons/react";
 import type { SchemaTable } from "@lastcase/shared";
 import { checkCaseAction, publishCaseAction, runQueryAction, unpublishCaseAction } from "@/app/author/cases/actions";
@@ -19,7 +19,7 @@ import { useDraft, type SaveState } from "./use-draft";
 
 type Place = "about" | "data" | { stageId: string };
 
-export function Studio({ initial, datasets }: { initial: Draft; datasets: Dataset[] }) {
+export function Studio({ initial, datasets, instant }: { initial: Draft; datasets: Dataset[]; /** Публикация без проверки — для админа */ instant: boolean }) {
   const router = useRouter();
   const [toast, setToast] = useState<{ id: number; text: string; kind: ToastKind } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -81,17 +81,23 @@ export function Studio({ initial, datasets }: { initial: Draft; datasets: Datase
     if (busy) return;
     setBusy(publish ? "publish" : "check");
     const saved = await store.flush();
-    const result = saved ? await (publish ? publishCaseAction : checkCaseAction)(draft.id).catch(() => null) : null;
+    const result = !saved ? null : await (publish
+      ? publishCaseAction(draft.id)
+      : checkCaseAction(draft.id).then((r) => (r.ok ? { ok: true as const, data: { status: "draft" as const, issues: r.data } } : r))
+    ).catch(() => null);
     setBusy(null);
     if (!result) return notify(saved ? "Нет связи с сервером" : "Сначала исправьте ошибку сохранения", "error");
     if (!result.ok) return notify(result.error, "error");
-    setFound({ draft, issues: result.data });
-    if (result.data.length) return notify(publish ? "Публиковать рано: посмотрите замечания" : `Замечаний: ${result.data.length}`, "error");
-    if (publish) router.push(`/case/${draft.id}`);
+    const { status, issues: left } = result.data;
+    setFound({ draft, issues: left });
+    if (left.length) return notify(publish ? "Публиковать рано: посмотрите замечания" : `Замечаний: ${left.length}`, "error");
+    if (status === "published") router.push(`/case/${draft.id}`);
+    else if (status === "review") await store.reload();
     else notify("Всё сходится, можно публиковать", "success");
   };
 
-  if (draft.status === "published") {
+  if (draft.status !== "draft") {
+    const published = draft.status === "published";
     const unpublish = async () => {
       const result = await unpublishCaseAction(draft.id).catch(() => null);
       if (result?.ok) await store.reload();
@@ -100,12 +106,16 @@ export function Studio({ initial, datasets }: { initial: Draft; datasets: Datase
     return (
       <main className="grid min-h-dvh place-items-center p-4">
         <div className="panel w-full max-w-md p-7 text-center">
-          <CheckCircle size={44} weight="fill" className="mx-auto text-green" />
-          <h1 className="mt-3 break-words text-2xl font-bold">Дело «{draft.title}» опубликовано</h1>
-          <p className="mt-2 text-sm leading-relaxed text-ink-soft">Чтобы править дело, верните его в черновики. До новой публикации игроки его не увидят.</p>
+          {published ? <CheckCircle size={44} weight="fill" className="mx-auto text-green" /> : <HourglassMedium size={44} weight="fill" className="mx-auto text-gold" />}
+          <h1 className="mt-3 break-words text-2xl font-bold">Дело «{draft.title}» {published ? "опубликовано" : "на проверке"}</h1>
+          <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+            {published
+              ? "Чтобы править дело, верните его в черновики. До новой публикации игроки его не увидят."
+              : "Админ посмотрит дело и опубликует его или вернёт с пояснением. Если нужно что-то исправить, заберите дело с проверки."}
+          </p>
           <div className="mt-6 grid gap-2.5">
-            <Link href={`/case/${draft.id}`} className="btn min-h-11">Открыть как игрок</Link>
-            <button type="button" className="btn-ghost min-h-11 justify-center" onClick={unpublish}>Вернуть в черновики</button>
+            {published && <Link href={`/case/${draft.id}`} className="btn min-h-11">Открыть как игрок</Link>}
+            <button type="button" className="btn-ghost min-h-11 justify-center" onClick={unpublish}>{published ? "Вернуть в черновики" : "Забрать с проверки"}</button>
             <Link href="/author/cases" className="btn-ghost min-h-11 justify-center">В мастерскую</Link>
           </div>
         </div>
@@ -148,7 +158,7 @@ export function Studio({ initial, datasets }: { initial: Draft; datasets: Datase
         </button>
         <button type="button" className="btn-ghost" disabled={!!busy} onClick={() => verify(false)}>{busy === "check" ? "Проверяем…" : "Проверить"}</button>
         <button type="button" className="btn" disabled={!!busy} onClick={() => verify(true)}>
-          <RocketLaunch size={16} weight="fill" /> {busy === "publish" ? "Публикуем…" : "Опубликовать"}
+          <RocketLaunch size={16} weight="fill" /> {busy === "publish" ? "Отправляем…" : instant ? "Опубликовать" : "На проверку"}
         </button>
       </header>
 
@@ -176,6 +186,12 @@ export function Studio({ initial, datasets }: { initial: Draft; datasets: Datase
 
         <main id="studio-editor" className="paper-scroll lg:overflow-y-auto">
           <div className="mx-auto grid max-w-[1100px] grid-cols-[minmax(0,1fr)] gap-4 p-3 sm:p-5">
+            {draft.reviewNote && (
+              <section className="rounded-xl border border-gold/50 bg-gold/10 p-4">
+                <h2 className="font-bold">Админ вернул дело</h2>
+                <p className="mt-1 whitespace-pre-line break-words text-[15px]">{draft.reviewNote}</p>
+              </section>
+            )}
             {place === "about" && <AboutSection store={store} coverUrl={coverUrl} onCover={() => setCoverKey((k) => k + 1)} />}
             {place === "data" && <DataSection store={store} datasets={datasets} />}
             {stage && (

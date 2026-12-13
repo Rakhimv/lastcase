@@ -6,6 +6,8 @@ import type { AuthFormState } from "@/lib/auth-form";
 
 type AccountFormProps = {
   mode: "login" | "register";
+  /** Куда вернуть после входа */
+  next: string;
   action: (previous: AuthFormState, form: FormData) => Promise<AuthFormState>;
 };
 
@@ -13,7 +15,7 @@ type AccountFormProps = {
 const inputClass =
   "field min-h-12 border-ink-soft/50 bg-white/65 text-base aria-invalid:border-red-deep aria-invalid:bg-red/5";
 
-export function AccountForm({ mode, action }: AccountFormProps) {
+export function AccountForm({ mode, action, next }: AccountFormProps) {
   const [state, formAction, pending] = useActionState(action, { error: "", email: "" });
   // Поля управляемые: React очищает обычные поля после каждой отправки
   const [email, setEmail] = useState(state.email);
@@ -25,6 +27,7 @@ export function AccountForm({ mode, action }: AccountFormProps) {
   return (
     <>
       <form action={formAction} noValidate className="grid gap-5">
+        <input type="hidden" name="next" value={next} />
         {state.error && !pending && (
           <p id="auth-error" role="alert" className="rounded-lg border border-red-deep/40 bg-red/10 px-4 py-3 text-[15px] font-semibold text-red-deep">
             {state.error}
@@ -88,7 +91,7 @@ export function AccountForm({ mode, action }: AccountFormProps) {
           {registering ? "Уже есть аккаунт?" : "Впервые в LastCase?"}
         </span>
         <Link
-          href={registering ? "/login" : "/register"}
+          href={{ pathname: registering ? "/login" : "/register", query: next === "/profile" ? {} : { next } }}
           className="font-bold text-red-deep underline underline-offset-4"
         >
           {registering ? "Войти" : "Создать аккаунт"}

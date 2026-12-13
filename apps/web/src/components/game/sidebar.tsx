@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Database, Gear, Play, SignOut, SquaresFour } from "@phosphor-icons/react";
+import { Database, Gear, Play, SquaresFour } from "@phosphor-icons/react";
 
 export function Sidebar({ onOpenSchema, onOpenSettings }: { onOpenSchema: () => void; onOpenSettings: () => void }) {
   const item =
@@ -28,8 +28,8 @@ export function Sidebar({ onOpenSchema, onOpenSettings }: { onOpenSchema: () => 
           Настройки
         </button>
         <Link href="/cases" className={item}>
-          <SignOut size={22} weight="bold" />
-          Выход
+          <SquaresFour size={22} weight="fill" />
+          Все дела
         </Link>
       </nav>
 

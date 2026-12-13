@@ -1,11 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, use, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowCounterClockwise, CaretDown, FolderOpen, ShareNetwork, SignOut, Star, Trophy, User } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, CaretDown, FolderOpen, ShareNetwork, SignIn, SignOut, Star, Trophy, User } from "@phosphor-icons/react";
+import { logoutAction } from "@/app/(site)/profile/actions";
+import type { Viewer } from "@/lib/auth-session";
 
 export function TopBar({
+  viewer,
+  loginHref,
   solved,
   total,
   score,
@@ -14,6 +18,8 @@ export function TopBar({
   onShare,
   onReset,
 }: {
+  viewer: Promise<Viewer | null>;
+  loginHref: string;
   solved: number;
   total: number;
   score: number;
@@ -40,7 +46,9 @@ export function TopBar({
         >
           <Star size={20} weight={favorite ? "fill" : "bold"} className={favorite ? "text-gold" : ""} />
         </button>
-        <ProfileChip onReset={onReset} />
+        <Suspense fallback={<span className="h-11 w-28" />}>
+          <Account viewer={viewer} loginHref={loginHref} onReset={onReset} />
+        </Suspense>
       </div>
 
       <div className="panel flex h-[64px] w-full items-center gap-4 px-4 sm:gap-5 sm:px-5">
@@ -68,7 +76,17 @@ export function TopBar({
   );
 }
 
-function ProfileChip({ onReset }: { onReset: () => void }) {
+function Account({ viewer, loginHref, onReset }: { viewer: Promise<Viewer | null>; loginHref: string; onReset: () => void }) {
+  const user = use(viewer);
+  if (user) return <ProfileChip email={user.email} onReset={onReset} />;
+  return (
+    <Link href={loginHref} className="btn min-h-11 !rounded-full !px-5">
+      <SignIn size={18} weight="bold" /> Войти
+    </Link>
+  );
+}
+
+function ProfileChip({ email, onReset }: { email: string; onReset: () => void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -85,26 +103,24 @@ function ProfileChip({ onReset }: { onReset: () => void }) {
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        title={email}
         className="flex items-center gap-3 rounded-full border border-white/10 bg-black/55 py-1.5 pl-1.5 pr-4 shadow-lg backdrop-blur transition hover:bg-black/70"
       >
         <span className="relative h-10 w-10 overflow-hidden rounded-full ring-2 ring-red/80">
-          {/* TODO: аватар из профиля после auth */}
           <Image src="/assets/detective.webp" alt="" fill sizes="40px" className="scale-[2.2] object-cover object-[50%_8%]" />
         </span>
-        <span className="text-left leading-tight">
-          <span className="block text-sm font-bold text-white">Детектив</span>
-          <span className="block text-[11px] text-white/60">Новичок · ур. 1</span>
-        </span>
+        <span className="max-w-[130px] truncate text-sm font-bold text-white">{email.split("@")[0]}</span>
         <CaretDown size={14} weight="bold" className={`text-white/70 transition ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
         <div className="paper animate-reveal absolute right-0 top-[calc(100%+8px)] z-40 w-56 p-1.5">
-          <button className={row} onClick={() => setOpen(false)}>
+          <Link href="/profile" className={row}>
             <User size={18} /> Профиль
-          </button>
+          </Link>
           <Link href="/cases" className={row}>
-            <FolderOpen size={18} /> Мои дела
+            <FolderOpen size={18} /> Все дела
           </Link>
           <button
             className={row}
@@ -116,9 +132,11 @@ function ProfileChip({ onReset }: { onReset: () => void }) {
             <ArrowCounterClockwise size={18} /> Начать дело заново
           </button>
           <div className="my-1 border-t border-paper-line" />
-          <Link href="/" className={`${row} text-red`}>
-            <SignOut size={18} /> Выйти
-          </Link>
+          <form action={logoutAction}>
+            <button className={`${row} text-red`}>
+              <SignOut size={18} /> Выйти из аккаунта
+            </button>
+          </form>
         </div>
       )}
     </div>

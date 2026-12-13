@@ -23,7 +23,7 @@ export default function WorkshopPage() {
 
 async function Workshop() {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/login?next=/author/cases");
   if (user.role !== "author" && user.role !== "admin") notFound();
   const [cases, tokens] = await Promise.all([listOwnCases(user.id), listTokens(user.id)]);
   return (
