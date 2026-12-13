@@ -86,7 +86,8 @@ function layout(schema: SchemaTable[]) {
   return schema.map((t) => ({ name: t.name, ...out.get(t.name)! }));
 }
 
-export function SchemaGraph({ schema }: { schema: SchemaTable[] }) {
+/** pageScroll — колесо листает страницу, а не меняет масштаб схемы */
+export function SchemaGraph({ schema, pageScroll = false }: { schema: SchemaTable[]; pageScroll?: boolean }) {
   const { nodes, edges } = useMemo(() => {
     const pos = layout(schema);
     const nodes: TableNode[] = schema.map((t, i) => ({
@@ -122,6 +123,8 @@ export function SchemaGraph({ schema }: { schema: SchemaTable[] }) {
       fitView
       fitViewOptions={{ padding: 0.15 }}
       minZoom={0.3}
+      zoomOnScroll={!pageScroll}
+      preventScrolling={!pageScroll}
       style={{ background: "#fffaf0" }}
     >
       <Background variant={BackgroundVariant.Dots} gap={18} size={1.2} color="#d9c7a6" bgColor="#fffaf0" />
