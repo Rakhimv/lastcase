@@ -13,6 +13,80 @@ cases/<slug>/      кейсы: case.json (сюжет, этапы, ответы) 
 docs/design/       макеты и исходники логотипа
 ```
 
+## База данных
+
+Две базы PostgreSQL 16:
+
+- **lastcase_meta** (:5434) — платформа: пользователи, сессии, дела авторов, этапы, подсказки, MCP-токены. Схема — миграции в `db/meta/migrations/`.
+- **cases** (:5433) — готовые дела, по схеме `case_<slug>` на каждое. Игрок читает их под ролью `player` (только `SELECT`).
+
+```mermaid
+erDiagram
+  users ||--o{ auth_sessions : "user_id, CASCADE"
+  users ||--o{ api_tokens : "user_id, CASCADE"
+  users ||--o{ cases : "author_id, без CASCADE"
+  cases ||--o{ stages : "case_id, CASCADE"
+  stages ||--o{ hints : "stage_id, CASCADE"
+
+  users {
+    uuid id PK
+    text email UK "UNIQUE lower(email)"
+    text password_hash "scrypt"
+    text role "player | author | admin"
+    timestamptz blocked_at
+    timestamptz created_at
+  }
+  auth_sessions {
+    text token_hash PK "SHA-256 токена из cookie"
+    uuid user_id FK
+    timestamptz created_at
+    timestamptz expires_at
+  }
+  api_tokens {
+    uuid id PK
+    uuid user_id FK
+    text name
+    text token_hash UK "SHA-256"
+    timestamptz created_at
+    timestamptz last_used_at
+  }
+  cases {
+    uuid id PK
+    uuid author_id FK
+    text title
+    text brief
+    text status "draft | review | published"
+    text dataset_slug "готовый набор или custom"
+    jsonb custom_tables "таблицы автора"
+    jsonb published_stages "снимок этапов для игроков"
+    bytea cover_webp
+    text review_note
+    timestamptz created_at
+    timestamptz updated_at "версия для оптимистичной блокировки"
+  }
+  stages {
+    uuid id PK
+    uuid case_id FK
+    int position "UNIQUE (case_id, position)"
+    text title
+    text question
+    text answer
+    text reference_sql
+    text evidence_title
+    text evidence_description
+    text evidence_icon
+    text evidence_image
+  }
+  hints {
+    uuid id PK
+    uuid stage_id FK
+    int position "UNIQUE (stage_id, position)"
+    text body
+  }
+```
+
+Все связи «один ко многим». Удаление дела каскадом удаляет этапы и подсказки; пользователя с делами удалить нельзя.
+
 ## Быстрый старт (только фронт, без Docker)
 
 ```bash
