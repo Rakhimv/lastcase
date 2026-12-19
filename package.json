@@ -7,7 +7,10 @@
     "build": "pnpm -r build",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
-    "db:up": "docker compose up -d",
+    "db:up": "docker compose up -d --wait",
+    "db:migrate": "node apps/web/scripts/migrate.mjs",
+    "db:status": "node apps/web/scripts/migrate.mjs --status",
+    "db:test": "node --test apps/web/scripts/migrate.test.mjs",
     "db:down": "docker compose down"
   }
 }
