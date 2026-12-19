@@ -1,0 +1,48 @@
+<!-- Структура технического задания LastCase. Порядок разделов обязателен. -->
+<!ELEMENT specification (project, purpose, domain, requirements, architecture, acceptance, roadmap)>
+<!ATTLIST specification xml:lang NMTOKEN #REQUIRED>
+
+<!ELEMENT project (title, course, program, developer+)>
+<!ELEMENT title (#PCDATA)>
+<!ELEMENT course (#PCDATA)>
+<!ELEMENT program (#PCDATA)>
+<!ELEMENT developer (#PCDATA)>
+<!ATTLIST developer group CDATA #REQUIRED>
+
+<!ELEMENT purpose (title, description, audience)>
+<!ELEMENT description (#PCDATA)>
+<!ELEMENT audience (#PCDATA)>
+<!ELEMENT domain (title, description, role+, accessRules)>
+<!ELEMENT role (name, permissions)>
+<!ATTLIST role code (guest|player|author|admin) #REQUIRED>
+<!ELEMENT name (#PCDATA)>
+<!ELEMENT permissions (#PCDATA)>
+<!ELEMENT accessRules (#PCDATA)>
+
+<!-- id уникален в документе. fr содержит номера из исходной таблицы ТЗ. -->
+<!ELEMENT requirements (title, note, module+)>
+<!ELEMENT module (title, requirement+, note*)>
+<!ATTLIST module id ID #REQUIRED>
+<!ELEMENT requirement (#PCDATA)>
+<!ATTLIST requirement
+          id ID #REQUIRED
+          fr CDATA #IMPLIED
+          status (current|planned) #REQUIRED>
+<!ELEMENT note (#PCDATA)>
+
+<!ELEMENT architecture (title, description, database+, runner, limits, deployment)>
+<!ELEMENT database (#PCDATA)>
+<!ATTLIST database name NMTOKEN #REQUIRED>
+<!ELEMENT runner (#PCDATA)>
+<!ELEMENT limits (limit+)>
+<!ELEMENT limit (#PCDATA)>
+<!ATTLIST limit name CDATA #REQUIRED>
+<!ELEMENT deployment (#PCDATA)>
+
+<!-- Каждая проверка ссылается на существующие идентификаторы требований. -->
+<!ELEMENT acceptance (title, test+)>
+<!ELEMENT test (scenario, expected)>
+<!ATTLIST test id ID #REQUIRED covers IDREFS #REQUIRED>
+<!ELEMENT scenario (#PCDATA)>
+<!ELEMENT expected (#PCDATA)>
+<!ELEMENT roadmap (title, note, requirement+)>
