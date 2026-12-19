@@ -2,7 +2,7 @@
 
 Раскрывай дела запросами к Postgres. План работ — в [ROADMAP.md](ROADMAP.md).
 
-[Руководство пользователя](docs/user-guide.md) · [Развёртывание в Windows](docs/deployment.md) · [ER-диаграммы](docs/analytics/er-diagram.md) · [Тестирование](docs/testing.md)
+[Руководство пользователя](docs/user-guide.md) · [Развёртывание в Windows](docs/deployment.md) · [ER-диаграммы](docs/analytics/er-diagram.md) · [Тестирование](docs/testing.md) · [API](docs/api.md)
 
 ## Структура
 
