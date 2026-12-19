@@ -2,7 +2,7 @@
 
 Раскрывай дела запросами к Postgres. План работ — в [ROADMAP.md](ROADMAP.md).
 
-[Развёртывание в Windows](docs/deployment.md) · [ER-диаграммы](docs/analytics/er-diagram.md)
+[Развёртывание в Windows](docs/deployment.md) · [ER-диаграммы](docs/analytics/er-diagram.md) · [Тестирование](docs/testing.md)
 
 ## Структура
 
@@ -82,13 +82,12 @@ pnpm dev                             # в другом терминале, са�
 
 ```bash
 pnpm typecheck && pnpm lint
-pnpm --filter runner test          # юнит-тесты проверки SQL
-pnpm --filter runner test:api      # API-тесты (нужен запущенный runner + БД)
-pnpm --filter runner cases:validate  # эталонные запросы всех кейсов дают верный ответ
+pnpm db:test                         # тесты миграций
+pnpm --filter web test               # авторизация и управление пользователями
+pnpm --filter runner test            # проверка SQL-запросов
+pnpm --filter runner test:api        # API-тесты (нужен запущенный Runner и БД)
+pnpm --filter runner cases:validate  # проверка решаемости дел
 ```
 
-## Правила
-
-- В `main` напрямую не пушим, только PR + ревью второго
-- Коммиты: `feat: …`, `fix: …`, `chore: …`
-- `packages/shared` меняем только через PR, который видели оба
+Описание тестов, тестовых данных и сценариев ручной проверки
+приведено в [документации по тестированию](docs/testing.md).
